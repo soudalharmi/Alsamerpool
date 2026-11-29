@@ -6,7 +6,13 @@ bt = json.load(open(os.path.join(ROOT, "out/beats7.json"))); T0, B = bt["T0"], b
 CLIP_AT = 42.29; TOTAL = CLIP_AT + 106 / 30  # the user's logo clip (assets/end_logo.mov) closes the episode
 N = int(TOTAL * SR); vo, mus, sfx = np.zeros((N, 2)), np.zeros((N, 2)), np.zeros((N, 2))
 PAN = {"p": 0.0, "o": 0.0, "a": -0.12, "n": 0.0}
-for k, t in T0.items(): M.place(vo, M.load(os.path.join(ROOT, f"sounds/ep7/{k}.wav")), t, 1.0, pan=PAN[k[0]])
+def line(k):
+    x = M.load(os.path.join(ROOT, f"sounds/ep7/{k}.wav"))
+    if k == "n1":  # keep «... بسهولة.»; the closing words are «جرّب الكنترول.. مجاناً!» (sounds/ep6/n2, same narrator)
+        x = x[: int(4.29 * SR)].copy(); f = int(0.04 * SR); x[-f:] *= np.linspace(1, 0, f)[:, None]
+    return x
+for k, t in T0.items(): M.place(vo, line(k), t, 1.0, pan=PAN[k[0]])
+M.place(vo, M.load(os.path.join(ROOT, "sounds/ep6/n2.wav")), CLIP_AT + 0.15, 1.0)
 
 def ring(d=0.55):
     """phone ring: a fast two-tone trill"""
