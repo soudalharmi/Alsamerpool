@@ -54,6 +54,8 @@ def make(k):
     if k == "blip": return 0.18 * tone(1046, 0.09, d=0.03)
     if k == "tada": return mixs(*[0.14 * tone(f, 0.8, a=0.01, d=0.35, kind="saw") for f in (523.3, 659.3, 784, 1046.5)])
     if k == "slide": return 0.35 * tone(1400, 0.6, a=0.01, d=0.5, f_end=350)
+    if k == "rewind":  # tape rewind: fast falling squeal over hiss
+        n = int(0.65 * SR); return mixs(0.18 * tone(2400, 0.65, a=0.02, d=0.6, f_end=500, kind="saw") * (1 + 0.5 * np.sin(np.linspace(0, 160, n))), 0.12 * hp(noise(0.65), 2500) * env(n, 0.02, 0.5))
     if k == "sub": return mixs(0.9 * tone(60, 1.6, a=0.003, d=0.55, f_end=34), 0.2 * lp(noise(0.2), 1500) * env(int(0.2 * SR), 0.001, 0.05))
     if k == "shimmer":
         n = int(2.2 * SR); tt = np.arange(n) / SR; o = np.zeros(n)
@@ -69,9 +71,13 @@ def place(bus, x, t, g=1.0, pan=0.0):
     bus[s:s + len(x)] += g * x
 
 def main():
-    bt = json.load(open(os.path.join(ROOT, "out/beats.json"))); T0, B, TOTAL = bt["T0"], bt["B"], bt["TOTAL"]
+    bt = json.load(open(os.path.join(ROOT, "out/beats.json"))); T0, B, TOTAL, EDL, VOUT = bt["T0"], bt["B"], bt["TOTAL"], bt["EDL"], bt["VO_OUT"]
     N = int(TOTAL * SR); vo, mus, sfx = np.zeros((N, 2)), np.zeros((N, 2)), np.zeros((N, 2))
-    for k, t in T0.items(): place(vo, load(os.path.join(ROOT, f"sounds/vo/{k}.wav")), t, 1.0, pan={"c": 0.15, "o": 0.0, "a": -0.12, "n": 0.0}[k[0]])
+    for k, t in VOUT.items(): place(vo, load(os.path.join(ROOT, f"sounds/vo/{k}.wav")), t, 1.0, pan={"c": 0.15, "o": 0.0, "a": -0.12, "n": 0.0}[k[0]])
+    def out_of(ts):  # story time -> output time (forward segments only)
+        for a, b, s0, v in EDL:
+            if v > 0 and s0 <= ts < s0 + (b - a) * v: return a + (ts - s0) / v
+        return None
     # ---- effects on the beats ----
     E = [("creak", 0.05), ("sparkle", B["BOXOPEN"]), ("boing", 7.0), ("slap", B["PAPERHIT"]), ("slap", B["PAPERHIT"] + 0.22),
          ("whoosh", B["WHIP0"]), ("pop", B["PHOTO"]), ("click", B["SAVE"]), ("ding", B["CODE"]), ("whoosh", B["PULL"]),
@@ -88,10 +94,18 @@ def main():
         t = a
         while t < b: E.append(("key", t)); t += 0.06 + 0.05 * rng.random()
     for i in range(4): E.append(("blip", B["LIVE0"] + 0.12 + i * 0.31))
+    E = [(k, out_of(t)) for k, t in E]
+    E = [(k, t) for k, t in E if t is not None and not (k == "whoosh" and abs(t - 0) < 0.01)]
+    E += [("rewind", EDL[2][0]), ("whoosh", EDL[4][0] - 0.1), ("whoosh", EDL[5][0] - 0.05), ("whoosh", EDL[7][0] - 0.05), ("boing", 0.15)]
     gains = {"step": 0.8, "flutter": 0.9, "key": 1.0}
     for k, t in E: place(sfx, make(k), t, 0.42 * gains.get(k, 1.0), pan=float(rng.uniform(-0.3, 0.3)) if k in ("flutter", "key", "step") else 0.0)
     # ---- music: ducked under speech ----
-    m = load(os.path.join(ROOT, "sounds/music.mp3"))[: N]
+    src = load(os.path.join(ROOT, "sounds/music.mp3"))
+    cut = int(EDL[7][0] * SR); a0 = int(6.0 * SR); b0 = int(40.3 * SR); xf = int(0.35 * SR)
+    m = np.zeros((N, 2)); part1 = src[a0:a0 + cut + xf].copy(); part2 = src[b0:b0 + (N - cut)].copy()
+    m[:len(part1)] += part1[:N]
+    ramp = np.linspace(1, 0, xf)[:, None]; m[cut:cut + xf] = part1[cut:cut + xf] * ramp + part2[:xf] * (1 - ramp) if len(part2) >= xf else m[cut:cut + xf]
+    m[cut + xf:cut + len(part2)] = part2[xf:N - cut]
     m = m * 0.32
     lvl = np.convolve(np.abs(vo).max(1), np.ones(1440) / 1440, "same"); act = (lvl > 0.02).astype(float)
     sm = np.zeros(N); y = 0.0

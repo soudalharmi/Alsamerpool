@@ -15,7 +15,24 @@ import VO from "./vo.json";
 export const T0: Record<string, number> = {
   c1: 0.45, o1: 3.35, a1: 6.25, o2: 9.2, o3: 12.5, a2: 18.5, o4: 20.75, o5: 23.5, a3: 29.05, o6: 30.95, o7: 34.25, a4: 36.45, n1: 38.15,
 };
-export const TOTAL = 45.3;
+export const STORY_TOTAL = 45.3;
+/** v2 edit (TikTok, ~30 s): [outStart, outEnd, storyStart, speed]. Hook on Salloum's chaos, the owner's sigh,
+ *  a tape-rewind back to the customer walking in, then the same day done right with Al-Control. */
+export const EDL: [number, number, number, number][] = [
+  [0.0, 3.0, 6.15, 1],      // hook: «لحظة! هذا مسباح منو؟»
+  [3.0, 5.72, 9.15, 1],     // «يا ساتر! كل يوم نفس السالفة!»
+  [5.72, 6.35, 11.87, -8.8],// ⏪ rewind
+  [6.35, 9.25, 0.4, 1],     // the customer walks in
+  [9.25, 15.2, 12.45, 1],   // owner's POV: intake + code
+  [15.2, 21.7, 22.45, 1],   // live stream -> record the sale -> invoice
+  [21.7, 24.7, 28.95, 1],   // «يعني خلصنا من الحسبة؟» «وأخيراً!»
+  [24.7, 29.6, 40.1, 1],    // papers swirl into the logo, end card
+];
+export const TOTAL = 29.6;
+export const REWIND: [number, number] = [5.72, 6.35];
+const storyAt = (out: number) => { for (const [a, b, s0, v] of EDL) if (out >= a && out < b) return s0 + (out - a) * v; const L = EDL[EDL.length - 1]; return L[2] + (out - L[0]); };
+/** voice lines placed on the output timeline (sounds/vo/*.wav); nx = «الكنترول.. أنت تتحكم بالمزاد!» */
+export const VO_OUT: Record<string, number> = { a1: 0.1, o2: 3.05, c1: 6.4, o3: 9.3, o5: 16.25, a3: 21.8, o6: 23.7, nx: 26.1 };
 const B = {
   ENTER0: 0.0, ENTER1: 1.5, BOXOPEN: 2.05,
   PAPERHIT: 10.0, WHIP0: 11.85, WHIP1: 12.45,
@@ -97,8 +114,9 @@ async function main() {
     (mesh.material as THREE.MeshBasicMaterial).map = t; (mesh.material as THREE.MeshBasicMaterial).needsUpdate = true;
     return { g: c.getContext("2d")!, t };
   };
-  const LAP = screenTex(set.screens.laptop, 1600, 1000), PHN = screenTex(set.screens.phone, 540, 1080), MON = screenTex(set.screens.monitor, 1600, 1000);
+  const LAP = screenTex(set.screens.laptop, 2400, 1500), PHN = screenTex(set.screens.phone, 540, 1080), MON = screenTex(set.screens.monitor, 1600, 1000);
   drawReports(MON.g); MON.t.needsUpdate = true;
+  LAP.g.setTransform(1.5, 0, 0, 1.5, 0, 0);
   // screen-filling camera for a screen mesh: width fraction of the frame, at a given fov
   const frameScreen = (mesh: THREE.Mesh, wFrac: number, fov: number, up = 0) => {
     const c = new THREE.Vector3(), n = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion();
@@ -108,6 +126,16 @@ async function main() {
     const d = gw / wFrac / (2 * Math.tan(hf / 2));
     return { pos: c.clone().addScaledVector(n, d).add(V(0, up + 0.06, 0)), look: c.clone().add(V(0, up, 0)) };
   };
+  const frameRegion = (mesh: THREE.Mesh, x0: number, y0: number, x1: number, y1: number, wFrac: number, fov = 34) => {
+    const gw = (mesh.geometry as THREE.PlaneGeometry).parameters.width, gh = (mesh.geometry as THREE.PlaneGeometry).parameters.height;
+    const lx = (((x0 + x1) / 2) / 1600 - 0.5) * gw, ly = (0.5 - ((y0 + y1) / 2) / 1000) * gh, rw = ((x1 - x0) / 1600) * gw;
+    const c = mesh.localToWorld(new THREE.Vector3(lx, ly, 0)), n = new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion()));
+    const hf = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (W / H)), d = rw / wFrac / (2 * Math.tan(hf / 2));
+    return { pos: c.clone().addScaledVector(n, d).add(V(0, 0.02, 0)), look: c };
+  };
+  const rPhoto = frameRegion(set.screens.laptop, 40, 190, 560, 750, 0.92), rFields = frameRegion(set.screens.laptop, 600, 190, 1210, 760, 0.95);
+  const rSave = frameRegion(set.screens.laptop, 600, 560, 1210, 900, 0.95), rCard = frameRegion(set.screens.laptop, 40, 190, 1210, 500, 0.97);
+  const rRec = frameRegion(set.screens.laptop, 40, 520, 1210, 960, 0.97);
   const lapIns = frameScreen(set.screens.laptop, 1.0, 34, -0.0);
   const lapZoom = frameScreen(set.screens.laptop, 1.45, 34, -0.02);
   const lapWide = frameScreen(set.screens.laptop, 0.62, 34, -0.04);
@@ -134,28 +162,28 @@ async function main() {
   KEYS = [
     // 1 — the customer walks in (wide, slow push)
     { t: 0, pos: V(-0.4, 1.6, 3.4), look: V(1.1, 1.2, -1.3), fov: 44, cInf: 0, creep: 0.02 },
-    { t: 1.6, dur: 1.2, pos: V(0.0, 1.5, 2.6), look: V(0.85, 1.25, -1.3), fov: 42, cInf: 5 },
+    { t: 1.6, dur: 1.2, pos: V(0.0, 1.45, 2.6), look: V(0.85, 1.08, -1.3), fov: 42, cInf: 5 },
     // owner answers (MS, background soft)
     { t: 3.25, dur: 0.75, pos: V(0.55, 1.52, 0.75), look: V(0.5, 1.42, -2.15), fov: 36, cInf: 10 },
     // 2 — Salloum's paper chaos (close, dutch)
-    { t: 6.1, cut: true, pos: V(-0.55, 1.32, 0.55), look: V(-1.2, 1.2, -1.0), fov: 38, roll: 0.07, cInf: 12, creep: 0.04 },
-    { t: 9.1, cut: true, pos: V(0.56, 1.55, 0.35), look: V(0.5, 1.5, -2.15), fov: 34, roll: -0.03, cInf: 13, creep: 0.06 },
+    { t: 6.1, cut: true, pos: V(-0.55, 1.28, 0.55), look: V(-1.2, 1.02, -1.0), fov: 38, roll: 0.07, cInf: 12, creep: 0.04 },
+    { t: 9.1, cut: true, pos: V(0.56, 1.5, 0.35), look: V(0.5, 1.3, -2.15), fov: 34, roll: -0.03, cInf: 13, creep: 0.06 },
     // 3 — whip into the laptop, the intake form
     { t: B.WHIP0 - 0.15, dur: 0.5, pos: V(0.62, 1.5, -0.3), look: V(0.9, 1.0, -1.6), fov: 34, cInf: 6 },
     { t: B.WHIP0 + 0.35, cut: true, pos: lapWide.pos, look: lapWide.look, fov: 34, cInf: 3 },
     { t: B.WHIP0 + 0.4, dur: 0.6, pos: lapIns.pos, look: lapIns.look, fov: 34, cInf: 0, creep: 0.004 },
-    { t: B.TYPE0 - 0.3, dur: 0.7, pos: lapZoom.pos, look: lapZoom.look, fov: 34, cInf: 0, creep: 0.004 },
-    { t: B.CODE - 0.2, dur: 0.6, pos: lapIns.pos, look: lapIns.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.PHOTO - 0.3, dur: 0.5, pos: rPhoto.pos, look: rPhoto.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.TYPE0 - 0.25, dur: 0.55, pos: rFields.pos, look: rFields.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.SAVE - 0.4, dur: 0.45, pos: rSave.pos, look: rSave.look, fov: 34, cInf: 0, creep: 0.004 },
     { t: B.PULL, cut: true, pos: V(-0.33, 1.5, 2.3), look: V(-0.33, 1.38, -2.1), fov: 46, cInf: 8 },
     { t: T0.o4 - 0.1, dur: 0.5, pos: V(0.55, 1.55, -0.2), look: V(0.5, 1.52, -2.15), fov: 32, cInf: 13, creep: 0.05 },
     // 4 — the live stream on the phone, then the live board on the laptop
     { t: B.LIVE0, cut: true, pos: phnIns.pos, look: phnIns.look, fov: 30, cInf: 0, creep: 0.01 },
-    { t: T0.o5, cut: true, pos: V(0.6, 1.5, 0.3), look: V(0.5, 1.45, -2.15), fov: 34, cInf: 12 },
+    { t: T0.o5, cut: true, pos: V(0.6, 1.45, 0.3), look: V(0.5, 1.27, -2.15), fov: 34, cInf: 12 },
     { t: B.BOARD, cut: true, pos: lapWide.pos, look: lapWide.look, fov: 34, cInf: 3 },
-    { t: B.BOARD + 0.05, dur: 0.5, pos: lapIns.pos, look: lapIns.look, fov: 34, cInf: 0, creep: 0.004 },
-    { t: B.BUYER0 - 0.1, dur: 0.6, pos: lapZoom.pos, look: lapZoom.look, fov: 34, cInf: 0, creep: 0.004 },
-    { t: B.INVOICE - 0.3, dur: 0.6, pos: lapIns.pos, look: lapIns.look, fov: 34, cInf: 0, creep: 0.004 },
-    { t: B.TWO, cut: true, pos: V(-0.33, 1.5, 2.3), look: V(-0.33, 1.38, -2.1), fov: 46, cInf: 8 },
+    { t: B.BOARD + 0.05, dur: 0.5, pos: rCard.pos, look: rCard.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.BUYER0 - 0.15, dur: 0.5, pos: rRec.pos, look: rRec.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.TWO, cut: true, pos: V(-0.33, 1.45, 2.3), look: V(-0.33, 1.18, -2.1), fov: 46, cInf: 8 },
     // 5 — the delivery employee, the accountant, the AI assistant
     { t: B.DRIVER, cut: true, pos: V(2.9, 1.45, 1.2), look: V(3.95, 1.25, -0.35), fov: 36, cInf: 10, creep: 0.05 },
     { t: B.DRIVER_POV, cut: true, pos: dCam, look: dLook, fov: 34, cInf: 12, creep: 0.03 },
@@ -173,15 +201,17 @@ async function main() {
   const $ = (id: string) => document.getElementById(id)!;
   const capEl = $("cap"), capWho = $("capwho"), capTxt = $("captxt");
   const chunks: { t0: number; t1: number; who: string; s: string; id: string }[] = [];
+  const OFF: Record<string, number> = {}; for (const k in VO_OUT) if (T0[k] !== undefined) OFF[k] = VO_OUT[k] - T0[k];
   for (const L of LINES) {
+    if (OFF[L.id] === undefined) continue;
     const parts = L.text.split("|").map((x) => x.trim()), tot = parts.reduce((a, b) => a + b.length, 0), d = vo[L.id].dur * 0.96;
-    let acc = 0; parts.forEach((s) => { const a = T0[L.id] + (acc / tot) * d; acc += s.length; chunks.push({ t0: a, t1: T0[L.id] + (acc / tot) * d, who: L.who, s, id: L.id }); });
+    let acc = 0; parts.forEach((s) => { const a = T0[L.id] + (acc / tot) * d; acc += s.length; chunks.push({ t0: a + OFF[L.id], t1: T0[L.id] + (acc / tot) * d + OFF[L.id], who: L.who, s, id: L.id }); });
   }
   const dpc = document.createElement("canvas"); dpc.width = 540; dpc.height = 1080; $("dphone").appendChild(dpc);
 
   // ---------------- per-frame ----------------
   const pose = (who: Who, o: GulfOpts) => (p: any) => drawGulf(p, who, o);
-  (window as any).renderAt = (t: number) => {
+  const renderStory = (t: number, out: number) => {
     const cam = camAt(t), k = kickAt(t);
     e.cam.position.copy(cam.pos); e.cam.up.set(Math.sin(cam.roll + k), Math.cos(cam.roll + k), 0);
     e.cam.lookAt(cam.look); e.cam.fov = cam.fov; e.cam.updateProjectionMatrix();
@@ -277,13 +307,17 @@ async function main() {
     e.render();
 
     // ---- overlays ----
-    const ch = chunks.find((c) => t >= c.t0 - 0.05 && t < c.t1 + 0.15);
-    if (ch && !(t > B.LOGO + 0.4 && ch.id === "n1")) {
+    const ch = chunks.find((c) => out >= c.t0 - 0.05 && out < c.t1 + 0.15);
+    if (ch) {
       capEl.style.opacity = "1"; capTxt.textContent = ch.s; capWho.textContent = ch.who; capWho.style.display = ch.who ? "inline-block" : "none";
       const col = ch.id[0] === "o" ? "#0f766e" : ch.id[0] === "a" ? "#c2410c" : ch.id[0] === "c" ? "#6b4a2a" : "#333";
       capWho.style.background = col;
     } else capEl.style.opacity = "0";
-    const ttl = $("title"), tk0 = eo(P(t, 0.1, 0.5)) * (1 - P(t, 2.3, 2.7)); ttl.style.opacity = String(tk0); ttl.style.transform = `translate(-50%,${(1 - eo(P(t, 0.1, 0.5))) * -40}px) rotate(-2deg)`;
+    const ttl = $("title"), tk0 = eo(P(out, 0.05, 0.35)) * (1 - P(out, 2.6, 2.95)); ttl.style.opacity = String(tk0); ttl.style.transform = `translate(-50%,${(1 - eo(P(out, 0.05, 0.35))) * -40}px) rotate(-2deg)`;
+    // ⏪ rewind look
+    const rw = $("rew"), rk = out >= REWIND[0] && out < REWIND[1] ? 1 : 0; rw.style.opacity = String(rk); $("rewtag").style.opacity = String(eo(P(out, REWIND[0], REWIND[0] + 0.12)) * (1 - P(out, REWIND[1] + 0.25, REWIND[1] + 0.5)));
+    $("rewtag").style.transform = `translate(-50%,-50%) rotate(-4deg) scale(${lerp(0.7, 1, eo(P(out, REWIND[0], REWIND[0] + 0.15)))})`;
+    (document.getElementById("c") as HTMLElement).style.filter = rk ? "saturate(.35) contrast(1.1) brightness(1.05)" : "none";
     // code chip (K7M2QX) after «حفظ واستلام»
     const code = $("code"), ck = eo(P(t, B.CODE, B.CODE + 0.3)), cOut = P(t, B.PULL - 0.25, B.PULL);
     code.style.opacity = String(ck * (1 - cOut)); code.style.transform = `translate(-50%,-50%) scale(${lerp(0.6, 1, ck) + 0.04 * Math.sin(ck * Math.PI)}) rotate(-3deg)`;
@@ -296,7 +330,7 @@ async function main() {
     const air = $("airesult"), ak = eo(P(t, B.ANSWER + 0.5, B.ANSWER + 0.8)), aUp = eo(P(t, B.SHOCK - 0.1, B.SHOCK + 0.3)), aOut = P(t, B.FINAL - 0.25, B.FINAL);
     air.style.opacity = String(ak * (1 - aOut)); air.style.transform = `translate(-50%,${-50 - aUp * 150}%) scale(${lerp(0.7, 1, ak) * lerp(1, 0.82, aUp)}) rotate(${-2 * aUp}deg)`;
     // whip flash
-    $("flash").style.opacity = String(Math.max(0.6 * (1 - Math.abs(t - (B.WHIP0 + 0.35)) / 0.2), 0, 0.5 * (1 - Math.abs(t - B.LOGO) / 0.25)));
+    $("flash").style.opacity = String(Math.max(0, 0.55 * (1 - Math.abs(out - 9.25) / 0.18), 0.5 * (1 - Math.abs(t - B.LOGO) / 0.25), 0.4 * (1 - Math.abs(out - REWIND[1]) / 0.12)));
     // end card
     const end = $("end"), ek = P(t, B.LOGO, B.LOGO + 0.6);
     end.style.opacity = String(ek);
@@ -304,6 +338,8 @@ async function main() {
     const tg = $("endtag"), tk = eo(P(t, T0.n1 + 4.7, T0.n1 + 5.2)); tg.style.opacity = String(tk); tg.style.transform = `translateY(${(1 - tk) * 30}px)`;
     const cta = $("endcta"), qk = eo(P(t, T0.n1 + 5.6, T0.n1 + 6.1)); cta.style.opacity = String(qk); cta.style.transform = `translateY(${(1 - qk) * 30}px)`;
   };
+  (window as any).renderAt = (out: number) => renderStory(storyAt(out), out);
+  (window as any).EDL = EDL; (window as any).VO_OUT = VO_OUT;
   (window as any).TOTAL = TOTAL; (window as any).T0 = T0; (window as any).B = B;
   (window as any).ready = true;
 }
