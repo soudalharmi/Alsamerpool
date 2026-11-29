@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Al-Control short</title>
+<style>
+@font-face{font-family:Plex;font-weight:400;src:url(assets/ibm-plex-sans-arabic-arabic-400-normal.woff2)}
+@font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-arabic-700-normal.woff2)}
+@font-face{font-family:Plex;font-weight:400;src:url(assets/ibm-plex-sans-arabic-latin-400-normal.woff2);unicode-range:U+0000-024F,U+2000-206F}
+@font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-latin-700-normal.woff2);unicode-range:U+0000-024F,U+2000-206F}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:Plex,sans-serif}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden}
+canvas#c{position:absolute;inset:0;width:1080px;height:1920px}
+.ov{position:absolute;will-change:transform,opacity;opacity:0}
+/* captions: white bold, thin black outline, lower-middle (reference style), speaker pill */
+#cap{left:40px;right:40px;top:1440px;text-align:center;transition:none}
+#capwho{display:inline-block;padding:6px 22px;border-radius:999px;color:#fff;font-weight:700;font-size:30px;margin-bottom:12px;border:3px solid #241726}
+#captxt{display:block;color:#fff;font-weight:700;font-size:66px;line-height:1.25;-webkit-text-stroke:10px #241726;paint-order:stroke fill;text-shadow:0 6px 0 rgba(36,23,38,.35)}
+.sticker{background:#fffdf7;border:7px solid #241726;border-radius:34px;box-shadow:0 18px 0 rgba(36,23,38,.25);text-align:center;padding:24px 40px}
+#code{left:540px;top:1290px}
+#code .k{font-size:30px;color:#6e6e73;font-weight:700}
+#code .v{font-size:104px;font-weight:700;color:#0f766e;direction:ltr;letter-spacing:.05em;line-height:1.1}
+#inv{left:540px;top:1320px;width:640px;text-align:right;direction:rtl}
+#inv .r{display:flex;justify-content:space-between;font-size:34px;padding:8px 0;border-bottom:2px solid #eee}
+#inv .r:last-child{border:0}
+#dphone{left:520px;top:520px;width:430px;height:860px;border-radius:56px;border:14px solid #1c1c22;overflow:hidden;background:#f2f2f7;box-shadow:0 30px 0 rgba(36,23,38,.25)}
+#dphone canvas{width:402px;height:804px;display:block;margin:14px auto 0}
+#airesult{left:540px;top:1330px;width:700px;padding:3px;border-radius:44px;background:linear-gradient(135deg,#fef3c7,#e0a526 35%,#14b8a6 70%,#fef3c7);box-shadow:0 18px 0 rgba(36,23,38,.3)}
+#airesult .in{border-radius:41px;padding:28px 36px;background:radial-gradient(120% 90% at 50% 0%,#0d4a44,#06231f 70%);text-align:center;border:6px solid #241726}
+#airesult .l{font-size:32px;color:#9ff3e6;font-weight:700}
+#airesult .n{font-size:110px;font-weight:700;line-height:1.15;background:linear-gradient(180deg,#fff8dc 15%,#f6c453 60%,#c98a1a);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+#airesult .e{font-size:30px;color:rgba(255,255,255,.85)}
+#airesult .s{font-size:20px;color:rgba(255,255,255,.45);margin-top:6px}
+#flash{inset:0;background:#fff}
+#title{left:540px;top:170px;white-space:nowrap;padding:18px 40px}
+#end{inset:0;background:radial-gradient(120% 80% at 50% 30%,#0f766e 0%,#0a4f49 45%,#05231f 100%);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#endlogo{width:760px;height:711px;background:url(assets/logo-white.svg) center/contain no-repeat;margin-top:-180px}
+#endtag{font-size:84px;font-weight:700;color:#fff;margin-top:10px}
+#endtag b{color:#f6c453}
+#endcta{display:flex;flex-direction:column;align-items:center;gap:26px;margin-top:60px}
+#endcta .btn{background:linear-gradient(180deg,#14b8a6,#0f766e);color:#fff;font-size:48px;font-weight:700;padding:22px 70px;border-radius:999px;border:5px solid #241726}
+#endcta .url{direction:ltr;font-size:44px;font-weight:700;color:#fff;padding:16px 40px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3)}
+#endcta .url span{color:#5eead4}
+</style></head>
+<body><div id="stage">
+<canvas id="c" width="1080" height="1920"></canvas>
+<div id="code" class="ov sticker"><div class="k">تم استلام المسباح · الرقم التسلسلي</div><div class="v">K7M2QX</div></div>
+<div id="inv" class="ov sticker"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:44px">فاتورة</b><span style="direction:ltr;font-size:30px;color:#6e6e73">INV-2026-0142</span></div>
+ <div class="r"><span>المشتري</span><b style="direction:ltr">@misbaha.q8</b></div><div class="r"><span>المسباح</span><b style="direction:ltr;color:#0f766e">K7M2QX</b></div><div class="r"><span>المبلغ</span><b>3,100 ر.ق</b></div></div>
+<div id="dphone" class="ov"></div>
+<div id="airesult" class="ov"><div class="in"><div class="l">صافي الربح · هذا الشهر</div><div class="n">18,420 ر.ق</div><div class="e">عمولات <b dir="ltr">21,300</b> − مصروفات <b dir="ltr">2,880</b></div><div class="s">أرقام توضيحية</div></div></div>
+<div id="end" class="ov"><div id="endlogo"></div><div id="endtag">أنت تتحكم <b>بالمزاد</b></div><div id="endcta"><div class="btn">سجّل دارك الآن</div><div class="url">alcontrol.tech<span>/signup</span></div></div></div>
+<div id="title" class="ov sticker"><span style="font-size:58px;font-weight:700;color:#241726">مسباح واحد.. <span style="color:#c2410c">وراها ألف سالفة!</span></span></div>
+<div id="cap" class="ov"><span id="capwho"></span><span id="captxt"></span></div>
+<div id="flash" class="ov"></div>
+</div>
+<script src="out/bundle.js"></script>
+</body></html>

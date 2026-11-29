@@ -1,0 +1,17 @@
+{
+  "name": "al-control-short",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.24.0",
+    "postprocessing": "^6.37.2",
+    "three": "^0.175.0"
+  }
+}

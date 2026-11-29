@@ -1,0 +1,206 @@
+// Al-Control screens drawn live on Canvas2D (so typing, saving and status changes animate per frame).
+// Faithful rebuilds of the real app: labels, statuses and layout from the site's code (src/i18n/ar.ts, the live board,
+// the intake form, the delivery page, the assistant). Brand teal #0f766e, Apple-style light UI, IBM Plex Sans Arabic.
+const TEAL = "#0f766e", BG = "#f2f2f7", CARD = "#ffffff", INK = "#1c1c1e", MUT = "#6e6e73", LINE = "#e5e5ea", OK = "#248a3d", WARN = "#c93400";
+export const FONT = (w: number, px: number) => `${w} ${px}px Plex, system-ui, sans-serif`;
+let LOGO: HTMLImageElement | null = null;
+export const loadUiAssets = async () => {
+  LOGO = new Image(); LOGO.src = "assets/logo.svg"; await LOGO.decode().catch(() => { LOGO = null; });
+  await Promise.all([document.fonts.load(FONT(700, 40)), document.fonts.load(FONT(400, 40))]);
+};
+
+type G = CanvasRenderingContext2D;
+const rr = (g: G, x: number, y: number, w: number, h: number, r: number, fill?: string, stroke?: string, lw = 2) => {
+  g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+};
+/** right-aligned RTL text at (x = right edge) */
+const tr = (g: G, s: string, x: number, y: number, px: number, col = INK, w = 400) => { g.font = FONT(w, px); g.fillStyle = col; g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(s, x, y); };
+const tl = (g: G, s: string, x: number, y: number, px: number, col = INK, w = 400) => { g.font = FONT(w, px); g.fillStyle = col; g.direction = "rtl"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(s, x, y); };
+const tc = (g: G, s: string, x: number, y: number, px: number, col = INK, w = 400) => { g.font = FONT(w, px); g.fillStyle = col; g.direction = "rtl"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, x, y); };
+const ltr = (g: G, s: string, x: number, y: number, px: number, col = INK, w = 400, align: CanvasTextAlign = "left") => { g.font = FONT(w, px); g.fillStyle = col; g.direction = "ltr"; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); };
+const chip = (g: G, s: string, xr: number, y: number, px: number, fg: string, bg: string) => {
+  g.font = FONT(700, px); const w = g.measureText(s).width + px * 1.4;
+  rr(g, xr - w, y - px * 0.85, w, px * 1.7, px * 0.85, bg); tc(g, s, xr - w / 2, y + 1, px, fg, 700); return w;
+};
+const typed = (s: string, k: number) => s.slice(0, Math.round(s.length * Math.max(0, Math.min(1, k))));
+const caret = (t: number) => (Math.floor(t * 2.2) % 2 ? "" : "|");
+
+/** small amber misbaha drawn in the UI (photo) */
+export const misbahaIcon = (g: G, cx: number, cy: number, r: number, c1 = "#ffe3a3", c2 = "#f59e0b", c3 = "#7c2d12") => {
+  for (let i = 0; i < 33; i++) {
+    const a = Math.PI / 2 + 0.3 + (i / 32) * (Math.PI * 2 - 0.6), x = cx + Math.cos(a) * r * 0.8, y = cy + Math.sin(a) * r;
+    const gr = g.createRadialGradient(x - r * 0.03, y - r * 0.03, 1, x, y, r * 0.09); gr.addColorStop(0, c1); gr.addColorStop(0.6, c2); gr.addColorStop(1, c3);
+    g.beginPath(); g.arc(x, y, r * 0.085, 0, 7); g.fillStyle = gr; g.fill();
+  }
+  g.fillStyle = c2; g.beginPath(); g.ellipse(cx, cy + r * 1.15, r * 0.07, r * 0.16, 0, 0, 7); g.fill();
+  g.fillStyle = c3; g.beginPath(); g.moveTo(cx - r * 0.1, cy + r * 1.3); g.lineTo(cx + r * 0.1, cy + r * 1.3); g.lineTo(cx + r * 0.16, cy + r * 1.62); g.lineTo(cx - r * 0.16, cy + r * 1.62); g.fill();
+};
+
+// ---------------- desktop shell (laptop / monitor, 1600 x 1000) ----------------
+const NAV = ["لوحة التحكم", "المزاد", "الجلسات", "استلام مسباح", "المسابيح", "العملاء", "التوصيل", "الفواتير", "التسويات", "التقارير", "الموظفون والصلاحيات"];
+const shell = (g: G, active: string, user = "أبو راشد · مدير المزاد") => {
+  g.fillStyle = BG; g.fillRect(0, 0, 1600, 1000);
+  // sidebar on the right (RTL)
+  g.fillStyle = "#ffffff"; g.fillRect(1250, 0, 350, 1000); g.fillStyle = LINE; g.fillRect(1248, 0, 2, 1000);
+  if (LOGO) g.drawImage(LOGO, 1330, 22, 190, 178);
+  NAV.forEach((n, i) => {
+    const y = 236 + i * 66, on = n === active;
+    if (on) rr(g, 1266, y - 28, 318, 56, 16, "rgba(15,118,110,.12)");
+    tr(g, n, 1560, y, 28, on ? TEAL : "#3a3a3c", on ? 700 : 400);
+  });
+  // top bar
+  tr(g, user, 1210, 50, 26, MUT);
+  rr(g, 40, 26, 300, 48, 24, "#ffffff", LINE); tr(g, "بحث…", 320, 51, 24, "#8e8e93");
+};
+
+/** «استلام مسباح جديد» — the intake form. k: photo 0..1, typing 0..1 over the fields, press 0..1, saved 0..1 */
+export const drawIntake = (g: G, k: { photo: number; typing: number; press: number; saved: number; t: number }) => {
+  shell(g, "استلام مسباح");
+  tr(g, "استلام مسباح جديد", 1200, 140, 56, INK, 700);
+  tr(g, "‹ المسابيح", 1200, 90, 26, TEAL);
+  // photo card (left)
+  rr(g, 40, 190, 520, 560, 28, CARD);
+  tr(g, "الصور", 530, 230, 28, MUT);
+  rr(g, 70, 260, 460, 400, 22, k.photo > 0 ? "#f7f2ea" : "#fafafa", k.photo > 0 ? undefined : "#c7c7cc", 3);
+  if (k.photo <= 0) { tc(g, "التقاط صورة · اختيار من المعرض", 300, 460, 26, "#8e8e93"); }
+  else { g.save(); g.globalAlpha = Math.min(1, k.photo * 1.5); misbahaIcon(g, 300, 430, 120); g.restore(); }
+  tc(g, "الصورة الأولى هي صورة الغلاف", 300, 700, 22, "#8e8e93");
+  // fields card (right)
+  rr(g, 600, 190, 610, 560, 28, CARD);
+  const F: [string, string][] = [["العارض", "بو خالد"], ["نوع الاستلام", "أمر بيع"], ["عدد الحبات", "33"], ["الوزن (غرام)", "42"], ["الحد الأدنى للبيع", "500 ر.ق"]];
+  F.forEach(([lab, val], i) => {
+    const y = 250 + i * 100, kk = (k.typing * F.length) - i;
+    tr(g, lab, 1180, y, 32, INK);
+    const v = typed(val, kk);
+    if (v) tl(g, v, 640, y, 34, INK, 700);
+    if (kk > 0 && kk < 1) { const w = (g.measureText(v).width); tl(g, caret(k.t), 640 + w + 4, y, 34, TEAL); }
+    if (i < F.length - 1) { g.fillStyle = LINE; g.fillRect(630, y + 50, 560, 2); }
+  });
+  // save button
+  const press = Math.sin(Math.min(1, k.press) * Math.PI);
+  rr(g, 600 - press * 6, 780 + press * 4, 610 + press * 12, 96, 26, k.press > 0 && k.press < 1 ? "#0b5d57" : TEAL);
+  tc(g, "حفظ واستلام", 905, 830, 38, "#fff", 700);
+  if (k.saved > 0) {
+    g.save(); g.globalAlpha = Math.min(1, k.saved * 2);
+    rr(g, 40, 780, 520, 96, 26, "rgba(52,199,89,.15)");
+    tc(g, "تم استلام المسباح ✓", 300, 830, 34, OK, 700);
+    g.restore();
+  }
+};
+
+/** «مباشر الآن» — the live board: record the buyer and the price of the current rosary, then the invoice is issued */
+export const drawBoard = (g: G, k: { buyer: number; price: number; press: number; sold: number; invoice: number; t: number }) => {
+  shell(g, "المزاد");
+  tr(g, "اللوحة المباشرة", 1200, 140, 56, INK, 700);
+  g.fillStyle = "#ff375f"; g.beginPath(); g.arc(1176, 92, 9, 0, 7); g.fill(); tr(g, "مباشر الآن · جلسة الخميس", 1156, 92, 26, MUT, 700);
+  rr(g, 40, 190, 1170, 300, 28, CARD);
+  rr(g, 970, 215, 210, 250, 20, "#f7f2ea"); misbahaIcon(g, 1075, 315, 62);
+  tr(g, "المسباح الحالي", 940, 240, 26, MUT);
+  tr(g, "كهرمان ألماني ٣٣ حبة", 940, 290, 42, INK, 700);
+  ltr(g, "#K7M2QX", 940 - 0, 340, 28, MUT, 400, "right");
+  tr(g, "الحد الأدنى للبيع: 500 ر.ق", 940, 395, 28, MUT);
+  // status chip
+  if (k.sold > 0) chip(g, "مباعة - بانتظار دفع المشتري", 940, 450, 26, WARN, "rgba(255,159,10,.16)");
+  else chip(g, "مستلمة", 940, 450, 26, TEAL, "rgba(15,118,110,.12)");
+  // record the sale
+  rr(g, 40, 520, 1170, 300, 28, CARD);
+  tr(g, "تسجيل البيع", 1180, 565, 32, INK, 700);
+  const fld = (lab: string, val: string, kk: number, y: number, isLtr: boolean) => {
+    tr(g, lab, 1180, y, 30, MUT);
+    rr(g, 80, y - 38, 820, 76, 18, BG);
+    const v = typed(val, kk);
+    if (isLtr) ltr(g, v + (kk > 0 && kk < 1 ? caret(k.t) : ""), 870, y, 34, INK, 700, "right");
+    else tr(g, v + (kk > 0 && kk < 1 ? caret(k.t) : ""), 870, y, 34, INK, 700);
+  };
+  fld("المشتري", "@misbaha.q8", k.buyer, 640, true);
+  fld("سعر البيع", "3,100 ر.ق", k.price, 740, false);
+  const press = Math.sin(Math.min(1, k.press) * Math.PI);
+  rr(g, 40 - press * 6, 850 + press * 4, 1170 + press * 12, 96, 26, k.press > 0 && k.press < 1 ? "#0b5d57" : TEAL);
+  tc(g, k.sold > 0 ? "تم تسجيل البيع ✓" : "تسجيل البيع", 625, 900, 38, "#fff", 700);
+};
+
+/** «مساعد الكنترول» — the in-app assistant */
+export const drawAssistant = (g: G, k: { typed: number; sent: number; think: number; answer: number; t: number }) => {
+  shell(g, "لوحة التحكم");
+  rr(g, 40, 110, 1170, 860, 34, CARD);
+  rr(g, 1110, 140, 72, 72, 20, TEAL); tc(g, "✦", 1146, 178, 40, "#fff", 700);
+  tr(g, "مساعد الكنترول", 1090, 160, 40, INK, 700);
+  tr(g, "يعرض الأرقام، يرشدك، وينفّذ بعد تأكيدك", 1090, 205, 24, MUT);
+  const q = "كم أرباحنا هالشهر؟";
+  if (k.sent <= 0) { tc(g, "كيف أقدر أساعدك؟", 625, 430, 44, INK, 700); tc(g, "اسأل عن المبيعات والفواتير والأرصدة، أو اطلب تسجيل دفعة.", 625, 490, 26, MUT); }
+  else {
+    g.font = FONT(400, 34); const qw = g.measureText(q).width + 60;
+    rr(g, 1180 - qw, 270, qw, 76, 30, TEAL); tr(g, q, 1150, 309, 34, "#fff");
+    if (k.answer <= 0 && k.think > 0) {
+      rr(g, 80, 380, 150, 64, 30, BG);
+      for (let i = 0; i < 3; i++) { const w = Math.max(0, Math.sin(k.t * 9 - i * 0.9)); g.globalAlpha = 0.5 + 0.5 * w; g.fillStyle = "#8e8e93"; g.beginPath(); g.arc(120 + i * 36, 412 - 8 * w, 10, 0, 7); g.fill(); g.globalAlpha = 1; }
+      tl(g, "أحسب المبيعات…", 250, 412, 28, MUT);
+    }
+    if (k.answer > 0) {
+      rr(g, 80, 380, 900, 460, 30, BG);
+      tr(g, typed("صافي أرباح هذا الشهر حتى الآن:", k.answer * 2), 950, 430, 32, INK, 700);
+      const rows: [string, string, string][] = [["عمولات المبيعات", "21,300 ر.ق", INK], ["المصروفات", "− 2,880 ر.ق", WARN], ["صافي الربح", "18,420 ر.ق", TEAL]];
+      rr(g, 110, 470, 840, 330, 24, CARD);
+      rows.forEach(([a, b, c], i) => {
+        const kk = Math.max(0, Math.min(1, k.answer * 3 - 1 - i * 0.5)); if (kk <= 0) return;
+        g.globalAlpha = kk; const y = 530 + i * 100;
+        tr(g, a, 920, y, i === 2 ? 38 : 32, INK, i === 2 ? 700 : 400); tl(g, b, 140, y, i === 2 ? 44 : 34, c, 700);
+        if (i < 2) { g.fillStyle = LINE; g.fillRect(140, y + 48, 780, 2); }
+        g.globalAlpha = 1;
+      });
+      tl(g, "أرقام توضيحية", 120, 820, 20, "#aeaeb2");
+    }
+  }
+  rr(g, 80, 870, 1090, 80, 40, BG);
+  rr(g, 96, 880, 60, 60, 30, TEAL); tc(g, "↑", 126, 908, 34, "#fff", 700);
+  const s = k.sent > 0 ? "" : typed(q, k.typed);
+  if (s) tr(g, s + (k.typed < 1 ? caret(k.t) : ""), 1140, 910, 32, INK); else if (k.sent <= 0) tr(g, "اسأل عن مبيعاتك…", 1140, 910, 30, "#8e8e93");
+};
+
+/** the accountant's dashboard (his permissions: reports + accounts) */
+export const drawReports = (g: G) => {
+  shell(g, "التقارير", "يوسف · محاسب");
+  tr(g, "التقارير", 1200, 140, 56, INK, 700);
+  chip(g, "هذا الشهر", 820, 140, 26, TEAL, "rgba(15,118,110,.12)");
+  const cards: [string, string, string][] = [["المبيعات", "213,000 ر.ق", INK], ["العمولات", "21,300 ر.ق", TEAL], ["المصروفات", "2,880 ر.ق", WARN], ["مستحقات الملاك", "47,520 ر.ق", "#5e5ce6"]];
+  cards.forEach(([a, b, c], i) => {
+    const x = 40 + (i % 2) * 595, y = 200 + Math.floor(i / 2) * 230;
+    rr(g, x, y, 575, 205, 28, CARD); tr(g, a, x + 545, y + 55, 30, MUT); tr(g, b, x + 545, y + 135, 52, c, 700);
+  });
+  rr(g, 40, 680, 1170, 290, 28, CARD); tr(g, "المبيعات حسب الأسبوع", 1180, 725, 30, INK, 700);
+  [0.45, 0.7, 0.55, 0.9].forEach((v, i) => { rr(g, 180 + i * 250, 940 - 180 * v, 120, 180 * v, 14, i === 3 ? TEAL : "rgba(15,118,110,.35)"); });
+};
+
+// ---------------- phones (540 x 1080) ----------------
+/** the live stream on the owner's phone (an external live platform: bids are typed in the comments) */
+export const drawLive = (g: G, t: number, highlight: number) => {
+  const gr = g.createRadialGradient(270, 420, 40, 270, 520, 700); gr.addColorStop(0, "#4a3426"); gr.addColorStop(1, "#0f0a08");
+  g.fillStyle = gr; g.fillRect(0, 0, 540, 1080);
+  misbahaIcon(g, 270, 380, 150);
+  rr(g, 24, 40, 230, 56, 28, "rgba(0,0,0,.35)"); g.fillStyle = "#e0a526"; g.beginPath(); g.arc(52, 68, 22, 0, 7); g.fill(); tr(g, "مزاد الخميس", 236, 68, 26, "#fff", 700);
+  rr(g, 400, 46, 116, 44, 10, "#ff375f"); tc(g, "مباشر", 458, 68, 26, "#fff", 700);
+  rr(g, 300, 46, 90, 44, 10, "rgba(0,0,0,.35)"); ltr(g, "2.4K", 345, 68, 22, "#fff", 700, "center");
+  const C: [string, string][] = [["abu_fahad", "١٢٠٠"], ["q8_amber", "١٥٠٠"], ["yaqoot", "كم الوزن؟"], ["nasser.q", "٢٠٠٠"], ["bu_khalid", "٢٥٠٠"], ["jassim", "٢٨٠٠"], ["misbaha.q8", "٣١٠٠"]];
+  const shown = Math.min(C.length, Math.floor(t * 3.2) + 3);
+  for (let i = 0; i < shown; i++) {
+    const [u, s] = C[i], slot = shown - 1 - i, y = 1010 - slot * 74; if (y < 620) continue;
+    const hi = i === C.length - 1 && highlight > 0;
+    if (hi) rr(g, 16, y - 34, 420, 68, 20, `rgba(224,165,38,${0.35 + 0.3 * Math.sin(t * 10)})`);
+    g.fillStyle = ["#f59e0b", "#22c55e", "#3b82f6", "#ec4899", "#a855f7", "#14b8a6", "#ef4444"][i]; g.beginPath(); g.arc(406, y, 22, 0, 7); g.fill();
+    ltr(g, "@" + u, 376, y - 14, 20, "rgba(255,255,255,.75)", 700, "right"); tr(g, s, 376, y + 14, 28, "#fff", 700);
+  }
+};
+/** «التوصيل» on the delivery employee's own account (mobile) */
+export const drawDelivery = (g: G, done: number) => {
+  g.fillStyle = BG; g.fillRect(0, 0, 540, 1080);
+  tr(g, "التوصيل", 500, 110, 46, INK, 700); tr(g, "فيصل · مندوب التوصيل", 500, 160, 22, MUT);
+  rr(g, 24, 200, 492, 300, 28, CARD);
+  tr(g, `خارج للتوصيل (${done > 0 ? 1 : 2})`, 490, 245, 28, INK, 700);
+  const row = (ser: string, buyer: string, y: number, ok: boolean) => {
+    ltr(g, ser, 490, y, 28, TEAL, 700, "right"); ltr(g, buyer, 490, y + 40, 22, MUT, 400, "right");
+    if (ok) chip(g, "✓ تم التسليم", 200, y + 18, 22, OK, "rgba(52,199,89,.15)"); else chip(g, "خارج", 140, y + 18, 22, WARN, "rgba(255,159,10,.16)");
+  };
+  row("K7M2QX", "@misbaha.q8", 310, done > 0); g.fillStyle = LINE; g.fillRect(50, 380, 440, 2); row("R9TN4H", "@abu_fahad", 420, false);
+  rr(g, 24, 530, 492, 160, 28, CARD); tr(g, "٢. عند التسليم", 490, 575, 26, INK, 700); tr(g, "اكتب رقم المسباح الذي سلّمته للمشتري.", 490, 620, 20, MUT);
+  rr(g, 50, 645, 440, 34, 10, BG); ltr(g, "K7M2QX", 470, 662, 22, INK, 700, "right");
+};
