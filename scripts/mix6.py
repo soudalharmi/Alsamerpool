@@ -5,7 +5,13 @@ ROOT = M.ROOT; SR = M.SR
 bt = json.load(open(os.path.join(ROOT, "out/beats6.json"))); T0, B = bt["T0"], bt["B"]
 CLIP_AT = 35.3; TOTAL = CLIP_AT + 106 / 30  # the user's logo clip (assets/end_logo.mov) closes the episode
 N = int(TOTAL * SR); vo, mus, sfx = np.zeros((N, 2)), np.zeros((N, 2)), np.zeros((N, 2))
-for k, t in T0.items(): M.place(vo, M.load(os.path.join(ROOT, f"sounds/ep6/{k}.wav")), t, 1.0, pan={"c": 0.15, "o": 0.0, "a": -0.12, "n": 0.0}[k[0]])
+def line(k):
+    x = M.load(os.path.join(ROOT, f"sounds/ep6/{k}.wav"))
+    if k == "n1":  # keep «... والفرق واضح!»; the closing words are now n2
+        x = x[: int(5.0 * SR)].copy(); f = int(0.04 * SR); x[-f:] *= np.linspace(1, 0, f)[:, None]
+    return x
+for k, t in T0.items(): M.place(vo, line(k), t, 1.0, pan={"c": 0.15, "o": 0.0, "a": -0.12, "n": 0.0}[k[0]])
+M.place(vo, line("n2"), CLIP_AT + 0.15, 1.0)  # «جرّب الكنترول.. مجاناً!» as the logo builds
 E = [("boing", 0.12), ("pop", B["HANDOVER"] + 0.4), ("whoosh", B["LIVE"]), ("ding", B["WIN"]), ("pop", B["WIN"] + 0.1), ("whoosh", B["BOTH"]),
      ("whoosh", B["CHAOS"]), ("boing", B["CHAOS"] + 1.5), ("slide", B["CHAOS"] + 2.7), ("whoosh", B["OWNER_Q"]),
      ("whoosh", B["SOLVE"]), ("whoosh", B["POV"]), ("click", B["TICK_A"]), ("click", B["TICK_B"]), ("pop", B["SUM"]),
