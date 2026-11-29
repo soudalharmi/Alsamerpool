@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const { spawn } = require('child_pro
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => { if (m.type() === 'error') console.log('console', m.text().slice(0, 300)); });
-  await p.goto('file://' + path.resolve('index.html') + '?s=' + scale); await p.waitForFunction(() => window.ready, null, { timeout: 90000 });
+  await p.goto('file://' + path.resolve(process.env.PAGE || 'index.html') + '?s=' + scale); await p.waitForFunction(() => window.ready, null, { timeout: 90000 });
   if (mode === 'stills') {
     fs.mkdirSync(out, { recursive: true });
     for (const s of rest.filter(x => !x.startsWith('--') && isFinite(+x))) { const t = +s; await p.evaluate(t => window.renderAt(t), t); await p.screenshot({ path: path.join(out, `t${t.toFixed(2).padStart(5, '0')}.jpg`), quality: 85 }); console.log('still', t); }

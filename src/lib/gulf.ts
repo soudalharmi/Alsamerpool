@@ -22,7 +22,7 @@ export const ACCOUNT: Who = { name: "yousef", seed: 78, robe: "#d9dcdf", head: "
 
 export type Pose = "down" | "hip" | "offer" | "explain" | "phone" | "facepalm" | "hands_up" | "write" | "hold_up" | "shrug" | "hug" | "type" | "point" | "cross" | "fist";
 export type ArmSpec = { a: Pose; b?: Pose; k?: number };
-export type Prop = null | "box" | "box_open" | "phone" | "papers" | "photos" | "pen" | "pile";
+export type Prop = null | "box" | "box_open" | "phone" | "papers" | "photos" | "pen" | "pile" | "calc";
 export type GulfOpts = {
   expr?: Expr; talk?: number; blink?: number; look?: number; facing?: -1 | 0 | 1; light?: number; tilt?: number; headTilt?: number;
   L?: ArmSpec; R?: ArmSpec; propL?: Prop; propR?: Prop; walk?: number; walking?: boolean; bounce?: number; glassesOff?: number;
@@ -67,6 +67,11 @@ const drawProp = (p: Pen, prop: Prop, h: P2, u: number, side: number) => {
     p.poly(rrect(x - 7.5 * u, y - 17 * u, x + 7.5 * u, y + 11 * u, 2.5 * u), "#1c1c22", 1.8 * u);
     p.poly(rrect(x - 5.8 * u, y - 15 * u, x + 5.8 * u, y + 9 * u, 1.5 * u), "#9fe3d9", 0);
     p.ell(x + 2 * u, y + 6 * u, 6.5 * u, 6.5 * u, "#d9a477", 1.8 * u);
+  } else if (prop === "calc") { // pocket calculator with a tiny display
+    p.poly(rrect(x - 16 * u, y - 30 * u, x + 16 * u, y + 12 * u, 3.5 * u), "#3a3d47", 2 * u);
+    p.poly(rrect(x - 12 * u, y - 26 * u, x + 12 * u, y - 15 * u, 1.5 * u), "#b9e3a6", 1.2 * u);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) p.ell(x - 8 * u + c * 8 * u, y - 7 * u + r * 7 * u, 2.6 * u, 2.2 * u, c === 2 && r === 2 ? "#ff9f0a" : "#e5e5ea", 0.8 * u);
+    p.ell(x + 2 * u, y + 8 * u, 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
   } else if (prop === "pen") {
     p.band([[x, y], [x + side * 14 * u, y - 26 * u]], "#2d6cdf", 3 * u, 1.2 * u, "round");
     p.dot(x, y, 5.5 * u);
@@ -315,3 +320,9 @@ export const fxSteam = (p: Pen, t: number) => {
   for (let i = 0; i < 3; i++) { const y = 700 - ((t * 300 + i * 160) % 480); p.ell(300 + Math.sin(t * 5 + i) * 30, y, 46 + i * 6, 36, "#ffffff", 7); }
 };
 export { taper };
+
+/** a big flat number / symbol sticker card (scene effect) */
+export const fxText = (p: Pen, s: string, col = "#ffd34d", px = 230) => {
+  p.g.font = `bold ${px}px Plex, sans-serif`; p.g.textAlign = "center"; p.g.textBaseline = "middle"; p.g.direction = "rtl";
+  p.g.lineJoin = "round"; p.g.lineWidth = px * 0.16; p.g.strokeStyle = INK; p.g.strokeText(s, 300, 520); p.g.fillStyle = col; p.g.fillText(s, 300, 520);
+};

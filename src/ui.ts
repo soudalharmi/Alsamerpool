@@ -173,14 +173,14 @@ export const drawReports = (g: G) => {
 
 // ---------------- phones (540 x 1080) ----------------
 /** the live stream on the owner's phone (an external live platform: bids are typed in the comments) */
-export const drawLive = (g: G, t: number, highlight: number) => {
+export const drawLive = (g: G, t: number, highlight: number, last: [string, string] = ["misbaha.q8", "٣١٠٠"], list?: [string, string][]) => {
   const gr = g.createRadialGradient(270, 420, 40, 270, 520, 700); gr.addColorStop(0, "#4a3426"); gr.addColorStop(1, "#0f0a08");
   g.fillStyle = gr; g.fillRect(0, 0, 540, 1080);
   misbahaIcon(g, 270, 380, 150);
   rr(g, 24, 40, 230, 56, 28, "rgba(0,0,0,.35)"); g.fillStyle = "#e0a526"; g.beginPath(); g.arc(52, 68, 22, 0, 7); g.fill(); tr(g, "مزاد الخميس", 236, 68, 26, "#fff", 700);
   rr(g, 400, 46, 116, 44, 10, "#ff375f"); tc(g, "مباشر", 458, 68, 26, "#fff", 700);
   rr(g, 300, 46, 90, 44, 10, "rgba(0,0,0,.35)"); ltr(g, "2.4K", 345, 68, 22, "#fff", 700, "center");
-  const C: [string, string][] = [["abu_fahad", "١٢٠٠"], ["q8_amber", "١٥٠٠"], ["yaqoot", "كم الوزن؟"], ["nasser.q", "٢٠٠٠"], ["bu_khalid", "٢٥٠٠"], ["jassim", "٢٨٠٠"], ["misbaha.q8", "٣١٠٠"]];
+  const C: [string, string][] = list ? [...list, last] : [["abu_fahad", "١٢٠٠"], ["q8_amber", "١٥٠٠"], ["yaqoot", "كم الوزن؟"], ["nasser.q", "٢٠٠٠"], ["bu_khalid", "٢٥٠٠"], ["jassim", "٢٨٠٠"], last];
   const shown = Math.min(C.length, Math.floor(t * 3.2) + 3);
   for (let i = 0; i < shown; i++) {
     const [u, s] = C[i], slot = shown - 1 - i, y = 1010 - slot * 74; if (y < 620) continue;
@@ -203,4 +203,42 @@ export const drawDelivery = (g: G, done: number) => {
   row("K7M2QX", "@misbaha.q8", 310, done > 0); g.fillStyle = LINE; g.fillRect(50, 380, 440, 2); row("R9TN4H", "@abu_fahad", 420, false);
   rr(g, 24, 530, 492, 160, 28, CARD); tr(g, "٢. عند التسليم", 490, 575, 26, INK, 700); tr(g, "اكتب رقم المسباح الذي سلّمته للمشتري.", 490, 620, 20, MUT);
   rr(g, 50, 645, 440, 34, 10, BG); ltr(g, "K7M2QX", 470, 662, 22, INK, 700, "right");
+};
+
+// ---------------- «مقاصة» (netting): a customer who both sold and bought ----------------
+// Real labels from src/app/[slug]/(app)/netting/new/netting-form.tsx: «عليه» (his purchase invoices), «له» (his sold
+// rosaries whose buyer paid: sale price − commission), summary عليه / له / «الصافي», verdict «المزاد يدفع للعميل …» /
+// «العميل يدفع للمزاد …», button «تسجيل المقاصة — {verdict}». Illustrative AED figures (net after commission).
+export const NET = { sale: "2,220 د.إ", comm: "220 د.إ", owed: "2,000 د.إ", owes: "1,500 د.إ", net: "500 د.إ" };
+export const drawNetting = (g: G, k: { tickA: number; tickB: number; sum: number; press: number; done: number; t: number }) => {
+  shell(g, "التسويات");
+  tr(g, "مقاصة", 1200, 140, 56, INK, 700);
+  tr(g, "بو خالد · مشتري وعارض", 1200, 92, 26, MUT, 700);
+  const card = (x: number, title: string, total: string, col: string, ser: string, sub: string, amt: string, tick: number) => {
+    rr(g, x, 190, 575, 330, 28, CARD);
+    tr(g, title, x + 545, 235, 38, INK, 700); tl(g, total, x + 30, 235, 34, col, 700);
+    rr(g, x + 25, 280, 525, 215, 20, undefined, LINE, 2);
+    // checkbox
+    rr(g, x + 480, 305, 44, 44, 10, tick > 0 ? TEAL : "#fff", tick > 0 ? TEAL : "#c7c7cc", 3);
+    if (tick > 0) tc(g, "✓", x + 502, 328, 32, "#fff", 700);
+    ltr(g, ser, x + 460, 328, 34, TEAL, 700, "right");
+    tl(g, amt, x + 50, 328, 36, INK, 700);
+    tr(g, sub, x + 460, 390, 24, MUT);
+    chip(g, "هذا المزاد", x + 460, 450, 22, TEAL, "rgba(15,118,110,.12)");
+  };
+  card(635, "عليه", NET.owes, "#d70015", "Q4HX7N", "فاتورة INV-2026-0157 · اشتراه في المزاد", NET.owes, k.tickA);
+  card(40, "له", NET.owed, OK, "K7M2QX", `سعر البيع ${NET.sale} − العمولة ${NET.comm}`, NET.owed, k.tickB);
+  // summary (عليه / له / الصافي)
+  g.globalAlpha = 0.35 + 0.65 * Math.min(1, k.sum);
+  rr(g, 40, 545, 1170, 230, 24, "#fafaf9");
+  tr(g, "عليه", 1180, 590, 30, MUT); tl(g, NET.owes, 70, 590, 30, INK);
+  tr(g, "له", 1180, 640, 30, MUT); tl(g, "− " + NET.owed, 70, 640, 30, INK);
+  g.fillStyle = LINE; g.fillRect(70, 672, 1110, 2);
+  tr(g, "الصافي", 1180, 722, 40, TEAL, 700); tl(g, "المزاد يدفع للعميل " + NET.net, 70, 722, 40, TEAL, 700);
+  g.globalAlpha = 1;
+  // record button
+  const press = Math.sin(Math.min(1, k.press) * Math.PI);
+  rr(g, 40 - press * 6, 800 + press * 4, 1170 + press * 12, 100, 26, k.done > 0 ? OK : k.press > 0 && k.press < 1 ? "#0b5d57" : TEAL);
+  tc(g, k.done > 0 ? "تم تسجيل المقاصة ✓" : "تسجيل المقاصة — المزاد يدفع للعميل " + NET.net, 625, 852, 36, "#fff", 700);
+  tc(g, "المسابيح اللي ما دفع مشتريها ما تدخل المقاصة: المزاد ما استلم فلوسها بعد.", 625, 945, 22, "#aeaeb2");
 };
