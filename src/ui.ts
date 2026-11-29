@@ -242,3 +242,129 @@ export const drawNetting = (g: G, k: { tickA: number; tickB: number; sum: number
   tc(g, k.done > 0 ? "تم تسجيل المقاصة ✓" : "تسجيل المقاصة — المزاد يدفع للعميل " + NET.net, 625, 852, 36, "#fff", 700);
   tc(g, "المسابيح اللي ما دفع مشتريها ما تدخل المقاصة: المزاد ما استلم فلوسها بعد.", 625, 945, 22, "#aeaeb2");
 };
+
+// ---------------- episode 7: البحث (search by phone) → the rosary page; the owner's rosaries ----------------
+// Real labels: the search page (src/app/[slug]/(app)/search/page.tsx): «العملاء» with the «مالك» badge, «المسابيح» rows
+// (photo, number, status, description, «المالك: …»); the rosary page facts (العارض, نوع الاستلام, العملة, الحد الأدنى للبيع,
+// sizes, تاريخ الاستلام); the owner page card «مسابيح العارض». Figures and names are illustrative.
+export const EP7 = { owner: "بو سعيد", phone: "0501234567", serial: "R7K2PA", min: "1,500 د.إ" };
+const ROS7: { serial: string; note: string; c: [string, string, string]; specs: string[] }[] = [
+  { serial: "M4Q9TZ", note: "كهرمان أصفر", c: ["#ffe3a3", "#f59e0b", "#7c2d12"], specs: ["الحجم 9 ملم", "العدد 33"] },
+  { serial: "R7K2PA", note: "كهرمان بلطيقي عسلي", c: ["#ffd9a0", "#d9822b", "#5a2a0c"], specs: ["الحجم 10 ملم", "الوزن 42 غ", "العدد 33"] },
+  { serial: "X2HD8N", note: "مرجان أحمر", c: ["#ffb3a8", "#c0392b", "#5a1010"], specs: ["الحجم 8 ملم", "العدد 45"] },
+];
+const searchHead = (g: G, q: string, t: number, typing: boolean) => {
+  shell(g, "");
+  tr(g, "البحث", 1200, 130, 56, INK, 700);
+  rr(g, 40, 180, 1170, 86, 26, "#ffffff", typing ? TEAL : LINE, typing ? 4 : 2);
+  g.strokeStyle = "#8e8e93"; g.lineWidth = 4; g.beginPath(); g.arc(1160, 222, 15, 0, 7); g.moveTo(1149, 233); g.lineTo(1138, 245); g.stroke();
+  if (!q) tr(g, "رقم المسباح، حساب تيك توك، الاسم، الهاتف أو رقم الفاتورة", 1120, 223, 28, "#8e8e93");
+  else { ltr(g, q, 1120, 224, 40, INK, 700, "right"); if (typing) { g.font = FONT(700, 40); tl(g, caret(t), 1124, 224, 40, TEAL); } }
+};
+const section = (g: G, title: string, n: number, col: string, x: number, y: number, w: number, h: number) => {
+  rr(g, x, y, w, h, 26, CARD);
+  g.fillStyle = col; g.beginPath(); g.roundRect(x + w - 66, y + 22, 40, 40, 11); g.fill();
+  tr(g, title, x + w - 84, y + 43, 32, INK, 700); g.font = FONT(700, 32); const tw = g.measureText(title).width;
+  chip(g, String(n), x + w - 96 - tw, y + 44, 22, MUT, "#eeeef0");
+};
+/** k: type 0..1 (the phone number typed), res 0..1 (results in), pick 0..1 (row highlight + tap), detail 0..1 (rosary page) */
+export const drawSearch7 = (g: G, k: { type: number; res: number; pick: number; detail: number; t: number }) => {
+  if (k.detail >= 1) return drawRosary7(g, k.t);
+  searchHead(g, typed(EP7.phone, k.type), k.t, k.type < 1 || k.res <= 0);
+  if (k.res > 0) {
+    g.save(); g.globalAlpha = Math.min(1, k.res * 2); g.translate(0, (1 - Math.min(1, k.res)) * 30);
+    section(g, "العملاء", 1, "#30b0c7", 40, 296, 1170, 150);
+    tr(g, EP7.owner, 1170, 370, 34, TEAL, 700); ltr(g, EP7.phone, 1170 - 0, 410, 26, MUT, 400, "right");
+    chip(g, "مالك", 260, 385, 26, "#3a3a3c", "#eeeef0");
+    section(g, "المسابيح", 3, "#af52de", 40, 470, 1170, 500);
+    ROS7.forEach((r, i) => {
+      const y = 540 + i * 140, on = i === 1 && k.pick > 0;
+      if (on) rr(g, 56, y - 6, 1138, 132, 18, `rgba(15,118,110,${0.1 + 0.08 * Math.min(1, k.pick)})`, TEAL, 3);
+      rr(g, 1080, y + 6, 104, 104, 16, "#f4efe6"); misbahaIcon(g, 1132, y + 46, 34, ...r.c);
+      ltr(g, r.serial, 1056, y + 30, 36, TEAL, 700, "right");
+      chip(g, "مستلمة", 830, y + 31, 22, "#1d4ed8", "#e8f0ff");
+      tr(g, r.note, 1056, y + 74, 28, INK);
+      tr(g, `المالك: ${EP7.owner}`, 1056, y + 110, 24, MUT);
+      if (i < 2) { g.fillStyle = LINE; g.fillRect(70, y + 132, 1110, 2); }
+    });
+    if (k.pick > 0 && k.pick < 1) { // the tap
+      const px = 600, py = 540 + 140 + 60; g.fillStyle = `rgba(15,118,110,${0.35 * (1 - k.pick)})`; g.beginPath(); g.arc(px, py, 20 + 60 * k.pick, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  if (k.detail > 0) { g.save(); g.globalAlpha = k.detail; drawRosary7(g, k.t); g.restore(); }
+};
+/** the rosary page (number, status, photo, facts) */
+export const drawRosary7 = (g: G, t: number) => {
+  void t; const r = ROS7[1];
+  shell(g, "المسابيح");
+  tr(g, "‹ المسابيح", 1200, 92, 26, TEAL);
+  ltr(g, r.serial, 1200, 150, 60, INK, 700, "right");
+  chip(g, "مستلمة", 880, 152, 26, "#1d4ed8", "#e8f0ff");
+  tr(g, r.note, 1200, 212, 30, MUT);
+  // photo card (left)
+  rr(g, 40, 260, 440, 520, 28, CARD); rr(g, 64, 284, 392, 420, 22, "#f4efe6"); misbahaIcon(g, 260, 440, 118, ...r.c);
+  tc(g, "الصور · 3", 260, 740, 24, MUT);
+  // facts card (right)
+  rr(g, 510, 260, 700, 700, 28, CARD);
+  const F: [string, string, boolean?][] = [
+    ["العارض", `${EP7.owner} · ${EP7.phone}`], ["نوع الاستلام", "استلام عادي — أمر بيع"], ["العملة", "AED"],
+    ["الحد الأدنى للبيع", EP7.min, true], ["الحجم", "10 ملم"], ["الوزن", "42 غ"], ["العدد", "33"], ["تاريخ الاستلام", "12 نوفمبر 2026"],
+  ];
+  F.forEach(([l, v, hi], i) => {
+    const y = 314 + i * 82;
+    if (hi) rr(g, 526, y - 34, 668, 68, 16, "rgba(15,118,110,.12)", TEAL, 3);
+    tr(g, l, 1180, y, 30, MUT);
+    if (!/[\u0600-\u06FF]/.test(v)) ltr(g, v, 550, y, 32, hi ? TEAL : INK, 700, "left"); else tl(g, v, 550, y, 30, hi ? TEAL : INK, 700);
+    if (i < F.length - 1 && !hi && !F[i + 1][2]) { g.fillStyle = LINE; g.fillRect(540, y + 41, 640, 2); }
+  });
+};
+/** the owner's page: «مسابيح العارض» — every rosary with its photo, number, specs and status */
+export const drawOwner7 = (g: G, k: { rows: number; t: number }) => {
+  shell(g, "العملاء");
+  tr(g, EP7.owner, 1200, 140, 56, INK, 700); ltr(g, EP7.phone, 840, 146, 30, MUT, 400, "right");
+  rr(g, 40, 200, 1170, 760, 28, CARD);
+  tr(g, "مسابيح العارض", 1170, 250, 34, INK, 700);
+  ROS7.forEach((r, i) => {
+    const kk = Math.max(0, Math.min(1, k.rows * 3 - i)); if (kk <= 0) return;
+    const y = 300 + i * 215;
+    g.save(); g.globalAlpha = kk; g.translate((1 - kk) * 40, 0);
+    rr(g, 1010, y, 170, 170, 20, "#f4efe6"); misbahaIcon(g, 1095, y + 70, 54, ...r.c);
+    ltr(g, r.serial, 984, y + 30, 38, TEAL, 700, "right");
+    tr(g, r.note, 984, y + 78, 30, INK, 700);
+    let xr = 984; for (const s of r.specs) xr -= chip(g, s, xr, y + 124, 22, "#3a3a3c", "#efeff1") + 10;
+    chip(g, "مستلمة", 300, y + 32, 24, "#1d4ed8", "#e8f0ff");
+    if (i < 2) { g.fillStyle = LINE; g.fillRect(70, y + 192, 1110, 2); }
+    g.restore();
+  });
+};
+/** Salloum's evidence board: polaroids of misbahas, notes, red strings drawn in with k (0..1) */
+export const drawEvidence7 = (g: G, k: number, t: number) => {
+  void t; g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = "#b98a56"; g.fillRect(0, 0, 1300, 900);
+  for (let i = 0; i < 500; i++) { const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12345.678; g.fillStyle = i % 2 ? "rgba(90,60,30,.18)" : "rgba(255,240,210,.15)"; g.fillRect((a - Math.floor(a)) * 1300, (b - Math.floor(b)) * 900, 5, 5); }
+  // header paper
+  g.save(); g.translate(650, 90); g.rotate(-0.02); rr(g, -330, -55, 660, 110, 8, "#fbfaf6"); tc(g, "قضية المسباح المفقود", 0, 4, 58, "#241726", 700); g.restore();
+  const P: [number, number, number, [string, string, string]][] = [[230, 330, -0.08, ["#ffe3a3", "#f59e0b", "#7c2d12"]], [650, 420, 0.05, ["#ffd9a0", "#d9822b", "#5a2a0c"]], [1070, 320, 0.1, ["#ffb3a8", "#c0392b", "#5a1010"]], [380, 690, 0.06, ["#d9f2e3", "#2f6b4f", "#123a28"]], [930, 700, -0.07, ["#e5e5ea", "#2b2b31", "#000000"]]];
+  const pins: [number, number][] = P.map(([x, y]) => [x, y - 120]);
+  // strings first (under the photos), drawn in one by one
+  const S: [number, number][] = [[0, 1], [1, 2], [1, 3], [1, 4], [3, 4], [0, 3]];
+  g.strokeStyle = "#d21f2b"; g.lineWidth = 7; g.lineCap = "round";
+  S.forEach(([a, b], i) => {
+    const kk = Math.max(0, Math.min(1, k * S.length - i)); if (kk <= 0) return;
+    const [x0, y0] = pins[a], [x1, y1] = pins[b];
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (x1 - x0) * kk, y0 + (y1 - y0) * kk); g.stroke();
+  });
+  P.forEach(([x, y, r, c]) => {
+    g.save(); g.translate(x, y); g.rotate(r);
+    g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(-118, -128, 246, 276);
+    g.fillStyle = "#fbfaf6"; g.fillRect(-123, -133, 246, 276); g.fillStyle = "#efe6d2"; g.fillRect(-105, -115, 210, 190);
+    misbahaIcon(g, 0, -40, 62, ...c);
+    tc(g, "؟", 0, 112, 44, "#d21f2b", 700);
+    g.restore();
+  });
+  for (const [x, y] of pins) { g.fillStyle = "#d21f2b"; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.arc(x - 4, y - 4, 4, 0, 7); g.fill(); }
+  // sticky notes
+  const N: [number, number, number, string][] = [[1110, 600, 0.12, "لونه؟"], [190, 560, -0.1, "السعر؟"], [650, 760, 0.04, "مَن العارض؟"]];
+  N.forEach(([x, y, r, s]) => { g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = "#ffe066"; g.fillRect(-95, -55, 190, 110); tc(g, s, 0, 2, 38, "#241726", 700); g.restore(); });
+};

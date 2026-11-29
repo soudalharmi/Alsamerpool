@@ -12,20 +12,26 @@ export type Who = {
   name: string; seed: number; robe: string; head: Head; headCol?: string; beard?: string; beardStyle?: "short" | "full";
   moustache?: string; glasses?: "round" | "rect"; bisht?: string; skin?: string; a?: number; torso?: number; legs?: number; robeW?: number;
   shirt?: string; pants?: string; tassel?: boolean; bag?: string;
+  /** episode 7: Salloum's detective costume (trench coat colour; deerstalker hat drawn unless GulfOpts.hatOff) */
+  coat?: string; deer?: string;
 };
 
 export const OWNER: Who = { name: "abu_rashid", seed: 21, robe: "#f7f5ee", head: "ghutra", headCol: "#fbfaf6", beard: "#2b1d1a", beardStyle: "short", moustache: "#2b1d1a", skin: "#f3c9a0", tassel: true };
 export const ASSIST: Who = { name: "salloum", seed: 34, robe: "#e9dcc2", head: "gahfiya", headCol: "#fbfaf6", moustache: "#3a2720", glasses: "round", skin: "#f7d2ad", a: 124, torso: 1.12, legs: 1.15, robeW: 1.08, tassel: true };
 export const CUSTOMER: Who = { name: "bu_khalid", seed: 52, robe: "#f4f2ea", head: "ghutra", headCol: "#fbfaf6", beard: "#b9b4ad", beardStyle: "full", moustache: "#a8a29b", bisht: "#5a3a22", skin: "#e9bd92", tassel: false };
 export const DRIVER: Who = { name: "faisal", seed: 67, robe: "", head: "cap", headCol: "#f08a2c", shirt: "#1f8f86", pants: "#3a4152", skin: "#d9a477", bag: "#f2b23a" };
+/** Salloum as «المحقق» (episode 7) */
+export const ASSIST_DET: Who = { ...ASSIST, coat: "#b98a4e", deer: "#8a6a45" };
 export const ACCOUNT: Who = { name: "yousef", seed: 78, robe: "#d9dcdf", head: "ghutra", headCol: "#fbfaf6", moustache: "#2b1d1a", glasses: "rect", skin: "#efc59c", tassel: true };
 
-export type Pose = "down" | "hip" | "offer" | "explain" | "phone" | "facepalm" | "hands_up" | "write" | "hold_up" | "shrug" | "hug" | "type" | "point" | "cross" | "fist";
+export type Pose = "down" | "hip" | "offer" | "explain" | "phone" | "facepalm" | "hands_up" | "write" | "hold_up" | "shrug" | "hug" | "type" | "point" | "cross" | "fist" | "ear" | "lens" | "pocket";
 export type ArmSpec = { a: Pose; b?: Pose; k?: number };
-export type Prop = null | "box" | "box_open" | "phone" | "papers" | "photos" | "pen" | "pile" | "calc";
+export type Prop = null | "box" | "box_open" | "phone" | "papers" | "photos" | "pen" | "pile" | "calc" | "magnifier" | "rosary" | "rosary2" | "notebook" | "hat" | "finger";
 export type GulfOpts = {
   expr?: Expr; talk?: number; blink?: number; look?: number; facing?: -1 | 0 | 1; light?: number; tilt?: number; headTilt?: number;
   L?: ArmSpec; R?: ArmSpec; propL?: Prop; propR?: Prop; walk?: number; walking?: boolean; bounce?: number; glassesOff?: number;
+  /** episode 7: hat lift 0..1 (1 = off), phone at the ear in the right hand, magnifier over the right eye */
+  hatLift?: number; earPhone?: boolean; lensEye?: boolean;
 };
 
 const DEF_LIGHT = rad(-120);
@@ -50,6 +56,9 @@ const armPose = (pose: Pose, side: number, S: P2, g: { tcx: number; T: number; H
     case "shrug": return [[tcx + s * (T + 0.3 * HH), S[1] + 0.32 * HH], [tcx + s * (T + 0.6 * HH), S[1] + 0.12 * HH]];
     case "cross": return [[tcx + s * (T + 14), S[1] + 0.36 * HH], [tcx - s * 0.55 * T, S[1] + 0.36 * HH]];
     case "fist": return [[tcx + s * (T + 0.32 * HH), S[1] + 0.1 * HH], [tcx + s * (T + 0.1 * HH), S[1] - 0.3 * HH]];
+    case "ear": return [[tcx + s * (T + 0.3 * HH), S[1] + 0.2 * HH], [300 + s * 0.56 * W, hc + 0.12 * HH]];
+    case "lens": return [[tcx + s * (T + 0.26 * HH), S[1] + 0.22 * HH], [300 + s * 0.2 * W, hc + 0.42 * HH]];
+    case "pocket": return [[tcx + s * (T + 12), S[1] + 0.4 * HH], [tcx + s * 0.62 * T, S[1] + 0.72 * HH]];
   }
 };
 const blendArm = (spec: ArmSpec, side: number, S: P2, g: Parameters<typeof armPose>[3]): [P2, P2] => {
@@ -75,6 +84,26 @@ const drawProp = (p: Pen, prop: Prop, h: P2, u: number, side: number) => {
   } else if (prop === "pen") {
     p.band([[x, y], [x + side * 14 * u, y - 26 * u]], "#2d6cdf", 3 * u, 1.2 * u, "round");
     p.dot(x, y, 5.5 * u);
+  } else if (prop === "magnifier") {
+    p.band([[x, y], [x + side * 4 * u, y - 22 * u]], "#5a3a22", 5 * u, 1.4 * u, "round");
+    p.ell(x + side * 6 * u, y - 40 * u, 17 * u, 17 * u, "#dff3f7", 4.5 * u); p.ell(x + side * 1 * u, y - 45 * u, 5 * u, 4 * u, "#ffffff", 0);
+    p.ell(x, y, 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
+  } else if (prop === "rosary" || prop === "rosary2") {
+    const c = prop === "rosary" ? "#f2a530" : "#9c2a2a", c2 = prop === "rosary" ? "#ffd479" : "#d0574f";
+    for (let i = 0; i < 17; i++) { const a = (i / 16) * Math.PI; p.ell(x + Math.cos(a) * 13 * u, y + 4 * u + Math.sin(a) * 30 * u, 4.2 * u, 4.2 * u, i % 2 ? c : c2, 1.3 * u); }
+    p.ell(x, y + 38 * u, 3.5 * u, 6 * u, c, 1.3 * u); p.poly([[x - 4 * u, y + 43 * u], [x + 4 * u, y + 43 * u], [x + 6 * u, y + 58 * u], [x - 6 * u, y + 58 * u]], "#5a3a22", 1.3 * u);
+    p.ell(x, y, 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
+  } else if (prop === "notebook") {
+    p.poly(rrect(x - 15 * u, y - 34 * u, x + 15 * u, y + 6 * u, 2 * u), "#2f5f57", 2 * u);
+    p.poly(rrect(x - 11 * u, y - 30 * u, x + 12 * u, y + 2 * u, 1 * u), "#fbfaf6", 0);
+    for (let i = 0; i < 4; i++) p.stroke([[x - 8 * u, y - 24 * u + i * 7 * u], [x + 9 * u, y - 24 * u + i * 7 * u]], 1.4 * u, "#9aa3ad");
+    p.ell(x, y, 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
+  } else if (prop === "hat") {
+    p.ell(x, y - 16 * u, 26 * u, 17 * u, DEER, 2.2 * u, 180, 360); p.poly([[x - 40 * u, y - 16 * u], [x + 40 * u, y - 16 * u], [x + 30 * u, y - 9 * u], [x - 30 * u, y - 9 * u]], mul(DEER, [0.85, 0.85, 0.85]), 2 * u);
+    p.ell(x, y, 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
+  } else if (prop === "finger") {
+    p.band([[x, y - 2 * u], [x + side * 1 * u, y - 22 * u]], SKIN_HAND, 5 * u, 1.8 * u, "round");
+    p.ell(x, y, 7 * u, 7 * u, SKIN_HAND, 2.2 * u);
   } else if (prop === "photos") {
     for (const [dx, dy, r] of [[-10, -6, -10], [8, -2, 9]] as const) {
       const cx = x + dx * u, cy = y + dy * u - 18 * u, a = rad(r);
@@ -113,7 +142,7 @@ const drawHeld = (p: Pen, prop: Prop, a: P2, b: P2, u: number) => {
   }
   if (prop !== "box" && prop !== "box_open") for (const h of [a, b]) p.ell(h[0], h[1], 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
 };
-let SKIN_HAND = "#f3c9a0";
+let SKIN_HAND = "#f3c9a0", DEER = "#8a6a45";
 export const setHandSkin = (c: string) => { SKIN_HAND = c; };
 
 // ---------------- headwear ----------------
@@ -198,7 +227,7 @@ export const drawGulf = (p: Pen, who: Who, o: GulfOpts = {}) => {
   const S = (s: number): P2 => [tcx + s * 0.86 * T, chin + 0.16 * HH];
   const g = { tcx, T, HH, hc, chin, W };
   const L = blendArm(o.L ?? { a: "down" }, -1, S(-1), g), R = blendArm(o.R ?? { a: "down" }, 1, S(1), g);
-  const sleeve = shirt ? who.shirt! : robe, sleeveCol = shade(sleeve, 0.93);
+  const sleeve = shirt ? who.shirt! : (who.coat ?? robe), sleeveCol = shade(sleeve, 0.93);
   const frontPose = (sp?: ArmSpec) => !!sp && ["offer", "type", "hug", "phone", "facepalm", "write", "cross", "fist"].includes(sp.k && sp.b ? (sp.k > 0.5 ? sp.b : sp.a) : sp.a);
   const drawArm = (s: number, pts: [P2, P2]) => {
     p.line(curve(S(s), pts[0], pts[1]), sleeveCol, 9 * u);
@@ -230,6 +259,17 @@ export const drawGulf = (p: Pen, who: Who, o: GulfOpts = {}) => {
     }
   });
   p.inkRing(body, ow, thick);
+  if (who.coat) { // detective trench coat over the kandura: lapels open on the kandura, belt, two rows of buttons
+    const cHem = hem - 0.32 * HH, cc = who.coat;
+    for (const s of [-1, 1]) {
+      const pan: P2[] = [[tcx + s * 0.08 * T, top + 0.02 * HH], [tcx + s * 1.1 * T, top + 0.12 * HH], [tcx + s * 1.16 * T, hipY - 0.1 * HH], [tcx + s * 1.2 * T + sway, cHem], [tcx + s * 0.02 * T + sway, cHem], [tcx + s * 0.06 * T, hipY - 0.3 * HH], [tcx + s * 0.3 * T, top + 0.34 * HH]];
+      p.gradFill(pan, cc, mul(cc, SH_CLOTH), light, 0.3); p.poly(pan, null, ow * 0.85);
+      p.poly([[tcx + s * 0.08 * T, top + 0.02 * HH], [tcx + s * 0.46 * T, top + 0.08 * HH], [tcx + s * 0.36 * T, top + 0.3 * HH], [tcx + s * 0.3 * T, top + 0.34 * HH]], shade(cc, 0.86), 2 * u);
+      for (let i = 0; i < 2; i++) p.ell(tcx + s * 0.22 * T, hipY - 0.26 * HH + i * 0.16 * HH, 3.2 * u, 3.2 * u, "#4a3020", 1 * u);
+    }
+    p.band([[tcx - 1.18 * T, hipY - 0.06 * HH], [tcx + 1.18 * T, hipY - 0.06 * HH]], shade(cc, 0.8), 9 * u, 1.6 * u);
+    p.poly(rrect(tcx - 8 * u, hipY - 0.06 * HH - 7 * u, tcx + 8 * u, hipY - 0.06 * HH + 7 * u, 1.5 * u), "#d9b45a", 1.6 * u);
+  }
   if (who.bisht) { // open cloak over the shoulders with gold trim
     for (const s of [-1, 1]) {
       const pan: P2[] = [[tcx + s * 0.2 * T, top + 0.02 * HH], [tcx + s * 1.18 * T, top + 0.16 * HH], [tcx + s * 1.26 * T + sway, hem + 4 * u], [tcx + s * 0.42 * T + sway, hem + 4 * u], [tcx + s * 0.3 * T, hipY - 0.2 * HH]];
@@ -238,7 +278,7 @@ export const drawGulf = (p: Pen, who: Who, o: GulfOpts = {}) => {
       p.stroke([[tcx + s * 0.22 * T, top + 0.04 * HH], [tcx + s * 0.31 * T, hipY - 0.2 * HH], [tcx + s * 0.43 * T + sway, hem]], 3.2 * u, "#e0b85a");
     }
   }
-  if (who.tassel && robe) { // the Emirati kandura tassel (farukha)
+  if (who.tassel && robe && !who.coat) { // the Emirati kandura tassel (farukha)
     const t0: P2 = [tcx + 6 * u, top + 10 * u], t1: P2 = [tcx + 8 * u, top + 0.5 * HH];
     p.stroke([t0, t1], 2.2 * u, mul(bodyCol, [0.82, 0.82, 0.86]));
     p.poly([[t1[0] - 4 * u, t1[1]], [t1[0] + 4 * u, t1[1]], [t1[0] + 6 * u, t1[1] + 16 * u], [t1[0] - 6 * u, t1[1] + 16 * u]], shade(bodyCol, 0.96), 1.6 * u);
@@ -270,6 +310,16 @@ export const drawGulf = (p: Pen, who: Who, o: GulfOpts = {}) => {
   p.inkRing(hp, ow, thick);
   if (who.head === "ghutra") ghutraOn(p, who, hp, H, 300, hc, light, ow, u, thick);
   else if (who.head === "gahfiya") gahfiyaOn(p, who, hp, H, 300, hc, light, ow, u, thick);
+  if (who.deer && (o.hatLift ?? 0) < 1) { // deerstalker (check cloth, front and back peaks, ear flaps tied on top)
+    DEER = who.deer; const lift = (o.hatLift ?? 0) * 0.7 * HH, crown = hc - H.b - lift, dc = who.deer;
+    const dome = ellPts(300, crown + 0.42 * H.b, 1.08 * H.a, 0.62 * H.b, 180, 360, 0, 24);
+    for (const s of [-1, 1]) p.poly([[300 + s * 0.7 * H.a, crown + 0.42 * H.b], [300 + s * 1.42 * H.a, crown + 0.5 * H.b], [300 + s * 1.3 * H.a, crown + 0.6 * H.b], [300 + s * 0.8 * H.a, crown + 0.56 * H.b]], shade(dc, 0.82), ow * 0.8);
+    p.shadedFill(dome, dc, mul(dc, SH_FELT), light, H.a, 0.35);
+    p.clip(dome, () => { for (let i = -6; i <= 6; i++) { p.stroke([[300 + i * 0.18 * H.a, crown - 0.3 * H.b], [300 + i * 0.18 * H.a, crown + 0.5 * H.b]], 1.3 * u, shade(dc, 0.72)); p.stroke([[300 - 1.2 * H.a, crown + i * 0.12 * H.b], [300 + 1.2 * H.a, crown + i * 0.12 * H.b]], 1.3 * u, shade(dc, 0.72)); } });
+    p.inkRing(dome, ow * 0.9, thick, 0.35);
+    p.band([[300 - 1.06 * H.a, crown + 0.42 * H.b], [300 + 1.06 * H.a, crown + 0.42 * H.b]], shade(dc, 0.7), 7 * u, 1.4 * u);
+    p.ell(300, crown - 0.18 * H.b, 7 * u, 5 * u, shade(dc, 0.8), 1.6 * u);
+  }
   else { // baseball cap (driver)
     const col = who.headCol!, crown = hc - H.b, cut = crown + 0.32 * HH;
     const arc = hp.filter(([, y]) => y < cut).map(([x, y]) => [300 + (x - 300) * 1.03, hc + (y - hc) * 1.03] as P2);
@@ -287,6 +337,18 @@ export const drawGulf = (p: Pen, who: Who, o: GulfOpts = {}) => {
       else p.poly(rrect(x - 13 * u, gy - 9 * u + slide, x + 13 * u, gy + 9 * u + slide, 3 * u), null, 2.6 * u);
     }
     p.stroke([[fx - 2 * u, gy - 2 * u + slide], [fx + 2 * u, gy - 2 * u + slide]], 2.4 * u);
+  }
+  if (o.earPhone) { // phone held flat against the right ear, in front of the ghutra
+    const [x, y] = R[1];
+    p.poly(rrect(x - 7 * u, y - 30 * u, x + 7 * u, y + 2 * u, 2.5 * u), "#1c1c22", 1.8 * u);
+    p.ell(x + 3 * u, y + 4 * u, 7 * u, 7 * u, skin, 2.2 * u);
+  }
+  if (o.lensEye) { // magnifier over the right eye: one huge eye behind the glass
+    const ex = 300 + 13 * u + 7 * u * facing, ey = hc + (brim ? 6 * u : 0), [x, y] = R[1];
+    p.band([[x, y], [ex + 6 * u, ey + 26 * u]], "#5a3a22", 5 * u, 1.4 * u, "round");
+    p.ell(ex, ey, 27 * u, 27 * u, "#e8f7fa", 5.5 * u);
+    p.ell(ex, ey, 17 * u, 19 * u, "#ffffff", 2.2 * u); p.ell(ex + 2 * u * facing + 3 * u, ey + 2 * u, 9 * u, 9 * u, "#3a2720", 0); p.dot(ex + 6 * u, ey - 3 * u, 3 * u, "#ffffff");
+    p.ell(x, y, 6.5 * u, 6.5 * u, skin, 2.2 * u);
   }
   p.rot = null;
 };
