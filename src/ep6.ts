@@ -10,7 +10,9 @@ import VO from "./vo6.json";
 // TIMELINE (s)
 // =====================================================================================================
 export const T0: Record<string, number> = { c1: 0.5, a1: 5.1, o1: 9.85, o2: 13.1, a2: 22.2, o3: 26.0, n1: 30.4 };
-export const TOTAL = 38.6;
+export const TOTAL = 38.86;
+/** the user's logo clip (assets/end_logo.mov, 3.56 s) replaces the end card from here; frames after it are not rendered */
+export const CLIP_AT = 35.3;
 const B = {
   HANDOVER: 1.6, LIVE: 2.9, WIN: 3.6, BOTH: 4.4,           // scene 1
   CHAOS: 5.0, OWNER_Q: 9.75,                               // scene 2
@@ -111,7 +113,7 @@ async function main() {
     { t: B.REACT, cut: true, pos: V(-0.6, 1.3, 0.25), look: V(-1.15, 1.02, -1.0), fov: 36, roll: 0.05, cInf: 13, creep: 0.05 },
     { t: B.TWO, cut: true, pos: V(0.15, 1.5, 3.3), look: V(0.15, 1.1, -1.2), fov: 52, cInf: 5, creep: 0.03 },
     // 5 — final
-    { t: B.END, cut: true, pos: V(-0.2, 1.6, 3.6), look: V(-0.2, 1.2, -1.2), fov: 46, cInf: 8 },
+    { t: B.END, cut: true, pos: V(0.3, 1.55, 3.6), look: V(0.3, 1.12, -1.2), fov: 55, cInf: 6, creep: 0.03 },
   ];
   KICKS.push([B.WIN, 0.006], [B.CHAOS + 1.5, 0.012], [B.OWNER_Q + 0.1, 0.014], [B.REACT + 0.1, 0.02]);
 
@@ -159,7 +161,7 @@ async function main() {
       else if (t < B.END) o = { ...o, expr: "relief", L: { a: "hug" }, R: { a: "hug" }, propL: "papers", facing: 1 };
       else o = { ...o, expr: "smile_closed", L: { a: "hug" }, R: { a: "hug" }, propL: "papers", talk: 0 };
       const show = !insert && !(t >= B.LIVE && t < B.BOTH) && !(t >= B.OWNER_Q && t < B.REACT) && t < B.END + 10;
-      const sax = t >= B.TWO && t < B.END ? -0.85 : SA.x;
+      const sax = t >= B.TWO ? -0.85 : SA.x;
       cards.assist.draw(pose(ASSIST, o)); cards.assist.place(sax, 0, SA.z, e.cam, show && !(t < B.BOTH && t < B.HANDOVER));
     }
     // ---- the customer (بو خالد) ----
@@ -171,7 +173,7 @@ async function main() {
       else if (t < B.CHAOS) o = { ...o, expr: "grin", L: { a: "hip" }, R: { a: "phone", b: "fist", k: P(t, B.BOTH, B.BOTH + 0.3) }, propR: "phone" };
       else if (t < B.REACT) o = { ...o, expr: "nervous", L: { a: "hip" }, R: { a: "hip" } };
       else o = { ...o, expr: t > B.SETTLE ? "laugh" : "smile", L: { a: "hip" }, R: { a: "hip" } };
-      const show = !insert && !(t >= B.LIVE && t < B.BOTH) && !(t >= B.REACT && t < B.TWO) && t < B.END;
+      const show = !insert && !(t >= B.LIVE && t < B.BOTH) && !(t >= B.REACT && t < B.TWO);
       cards.cust.draw(pose(CUSTOMER, o)); cards.cust.place(t >= B.TWO ? 1.15 : CU.x, 0, CU.z, e.cam, show);
     }
     // ---- effects ----
@@ -194,7 +196,7 @@ async function main() {
 
     // ---- overlays ----
     const ch = chunks.find((c) => t >= c.t0 - 0.05 && t < c.t1 + 0.15);
-    if (ch && t < B.TAG - 0.3) {
+    if (ch && t < CLIP_AT) {
       capEl.style.opacity = "1"; capTxt.textContent = ch.s; capWho.textContent = ch.who; capWho.style.display = ch.who ? "inline-block" : "none";
       capWho.style.background = ch.id[0] === "o" ? "#0f766e" : ch.id[0] === "a" ? "#c2410c" : ch.id[0] === "c" ? "#6b4a2a" : "#333";
     } else capEl.style.opacity = "0";
@@ -231,9 +233,9 @@ async function main() {
     const st = $("settle"), sk2 = eo(P(t, B.SETTLE, B.SETTLE + 0.35)), stOut = P(t, B.END - 0.2, B.END);
     st.style.opacity = String(sk2 * (1 - stOut)); st.style.transform = `translate(-50%,-50%) scale(${lerp(0.7, 1, sk2)}) rotate(-3deg)`;
     // flash on the cut to the screen and at the logo
-    $("flash").style.opacity = String(Math.max(0, 0.5 * (1 - Math.abs(t - B.POV) / 0.15), 0.45 * (1 - Math.abs(t - B.END - 0.3) / 0.25)));
+    $("flash").style.opacity = String(Math.max(0, 0.5 * (1 - Math.abs(t - B.POV) / 0.15)));
     // end card: owner beside the logo
-    const end = $("end"), ek = P(t, B.END + 0.3, B.END + 0.9); end.style.opacity = String(ek);
+    const end = $("end"), ek = 0; end.style.opacity = "0";
     if (ek > 0) {
       const g = endOwner.getContext("2d")!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 600, 1000);
       drawGulf(new (require_pen())(g), OWNER, { expr: t > B.TAG ? "grin" : "smile", L: { a: "cross" }, R: { a: "cross" }, blink: blinkOf(3, t) });
@@ -243,7 +245,7 @@ async function main() {
     const tg = $("endtag"), tk = eo(P(t, B.TAG, B.TAG + 0.4)); tg.style.opacity = String(tk); tg.style.transform = `translateY(${(1 - tk) * 30}px)`;
     const cta = $("endcta"), qk = eo(P(t, B.CTA, B.CTA + 0.4)); cta.style.opacity = String(qk); cta.style.transform = `translateY(${(1 - qk) * 30}px)`;
   };
-  (window as any).TOTAL = TOTAL; (window as any).T0 = T0; (window as any).B = B;
+  (window as any).TOTAL = TOTAL; (window as any).CLIP_AT = CLIP_AT; (window as any).T0 = T0; (window as any).B = B;
   (window as any).ready = true;
 }
 import { Pen } from "./lib/toon";
