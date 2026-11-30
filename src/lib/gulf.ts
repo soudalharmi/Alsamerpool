@@ -26,7 +26,7 @@ export const ACCOUNT: Who = { name: "yousef", seed: 78, robe: "#d9dcdf", head: "
 
 export type Pose = "down" | "hip" | "offer" | "explain" | "phone" | "facepalm" | "hands_up" | "write" | "hold_up" | "shrug" | "hug" | "type" | "point" | "cross" | "fist" | "ear" | "lens" | "pocket";
 export type ArmSpec = { a: Pose; b?: Pose; k?: number };
-export type Prop = null | "box" | "box_open" | "phone" | "papers" | "photos" | "pen" | "pile" | "calc" | "magnifier" | "rosary" | "rosary2" | "notebook" | "hat" | "finger";
+export type Prop = null | "box" | "box_open" | "phone" | "papers" | "photos" | "pen" | "pile" | "calc" | "magnifier" | "rosary" | "rosary2" | "notebook" | "hat" | "finger" | "finjan";
 export type GulfOpts = {
   expr?: Expr; talk?: number; blink?: number; look?: number; facing?: -1 | 0 | 1; light?: number; tilt?: number; headTilt?: number;
   L?: ArmSpec; R?: ArmSpec; propL?: Prop; propR?: Prop; walk?: number; walking?: boolean; bounce?: number; glassesOff?: number;
@@ -100,6 +100,11 @@ const drawProp = (p: Pen, prop: Prop, h: P2, u: number, side: number) => {
     p.ell(x, y, 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
   } else if (prop === "hat") {
     p.ell(x, y - 16 * u, 26 * u, 17 * u, DEER, 2.2 * u, 180, 360); p.poly([[x - 40 * u, y - 16 * u], [x + 40 * u, y - 16 * u], [x + 30 * u, y - 9 * u], [x - 30 * u, y - 9 * u]], mul(DEER, [0.85, 0.85, 0.85]), 2 * u);
+    p.ell(x, y, 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
+  } else if (prop === "finjan") { // small Arabic coffee cup held at the fingertips
+    p.poly([[x - 11 * u, y - 22 * u], [x + 11 * u, y - 22 * u], [x + 8 * u, y - 4 * u], [x - 8 * u, y - 4 * u]], "#f4f1ea", 2 * u);
+    p.band([[x - 10 * u, y - 18 * u], [x + 10 * u, y - 18 * u]], "#d6a640", 2.5 * u, 0.6 * u);
+    p.ell(x, y - 22 * u, 11 * u, 3 * u, "#c9a25a", 1.4 * u);
     p.ell(x, y, 6.5 * u, 6.5 * u, SKIN_HAND, 2.2 * u);
   } else if (prop === "finger") {
     p.band([[x, y - 2 * u], [x + side * 1 * u, y - 22 * u]], SKIN_HAND, 5 * u, 1.8 * u, "round");

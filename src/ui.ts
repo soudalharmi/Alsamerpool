@@ -368,3 +368,90 @@ export const drawEvidence7 = (g: G, k: number, t: number) => {
   const N: [number, number, number, string][] = [[1110, 600, 0.12, "لونه؟"], [190, 560, -0.1, "السعر؟"], [650, 760, 0.04, "مَن العارض؟"]];
   N.forEach(([x, y, r, s]) => { g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = "#ffe066"; g.fillRect(-95, -55, 190, 110); tc(g, s, 0, 2, 38, "#241726", 700); g.restore(); });
 };
+
+// ---------------- episode 8: «مساعد الكنترول» (the AI assistant sheet) ----------------
+// Real UI (src/components/assistant/assistant.tsx): on desktop a panel at the end side (left in RTL) over the dimmed page;
+// header mark + «مساعد الكنترول» + «يعرض الأرقام، يرشدك، وينفّذ بعد تأكيدك»; the user's bubble in brand teal; the status
+// line with the thinking mark (tool labels «أراجع المشترين…», «أحسب المبيعات…», «أعمل على طلبك…»); the answer bubble;
+// voice input «أسمعك… تكلّم بشكل طبيعي» with a timer and «إرسال». Figures and names in the answers are illustrative.
+const AIM_BEADS: [number, number, number, number][] = [
+  [23.49, 37.9, 3.06, 0.72], [25.48, 32.55, 2.88, 0.65], [29.1, 27.9, 2.71, 0.58], [34.1, 24.25, 2.56, 0.53], [40.17, 21.85, 2.45, 0.49], [46.89, 20.86, 2.38, 0.46],
+  [53.82, 21.33, 2.94, 0.45], [60.49, 23.25, 2.38, 0.46], [66.47, 26.49, 2.45, 0.49], [71.35, 30.82, 2.56, 0.53], [74.81, 35.96, 2.71, 0.58], [76.62, 41.57, 2.88, 0.65],
+  [76.66, 47.28, 3.06, 0.72], [38.57, 62.35, 4.71, 0.99], [32.74, 58.94, 3.69, 0.96], [28.05, 54.47, 3.57, 0.91], [24.82, 49.23, 3.42, 0.86], [23.26, 43.59, 3.25, 0.79],
+  [74.92, 52.7, 3.25, 0.79], [71.53, 57.47, 3.42, 0.86], [66.71, 61.28, 3.57, 0.91], [60.77, 63.88, 3.69, 0.96], [54.12, 65.09, 4.71, 0.99],
+];
+/** the assistant's own mark: teal badge, tasbih ring, AI spark and tassel (assistant-button.tsx); `think` speeds the bead count */
+export const aiMark = (g: G, cx: number, cy: number, r: number, t: number, think = false) => {
+  const gr = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gr.addColorStop(0, "#5fa9a2"); gr.addColorStop(0.55, TEAL); gr.addColorStop(1, "#0b5852");
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  const s = (2 * r) / 100, ox = cx - r, oy = cy - r, sw = Math.sin(t * (think ? 3.5 : 1.4)) * 0.06;
+  g.save(); g.translate(cx, cy - 0.6 * r); g.rotate(sw); g.translate(-cx, -(cy - 0.6 * r));
+  AIM_BEADS.forEach(([x, y, br, o], i) => { const pulse = 1 + 0.3 * Math.max(0, 1 - Math.abs(((t * (think ? 2.7 : 0.9)) % 3) - i * (think ? 0.045 : 0.12)) * 8); g.globalAlpha = o; g.fillStyle = "#fff"; g.beginPath(); g.arc(ox + x * s, oy + y * s, br * s * pulse, 0, 7); g.fill(); });
+  g.globalAlpha = 1;
+  const spark = (x: number, y: number, k: number) => { g.beginPath(); g.moveTo(x, y - 11 * k); g.quadraticCurveTo(x + 2 * k, y - 2 * k, x + 11 * k, y); g.quadraticCurveTo(x + 2 * k, y + 2 * k, x, y + 11 * k); g.quadraticCurveTo(x - 2 * k, y + 2 * k, x - 11 * k, y); g.quadraticCurveTo(x - 2 * k, y - 2 * k, x, y - 11 * k); g.fill(); };
+  g.fillStyle = "#fcd34d"; spark(ox + 50 * s, oy + 43 * s, s * (1 + 0.1 * Math.sin(t * 3))); spark(ox + 58.5 * s, oy + 34.5 * s, s * 0.3 * (1 + 0.4 * Math.sin(t * 6)));
+  g.fillStyle = "#fff"; g.beginPath(); g.ellipse(ox + 46.2 * s, oy + 69.8 * s, 3 * s, 4.6 * s, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(ox + 43.2 * s, oy + 78.2 * s); g.lineTo(ox + 49.2 * s, oy + 78.2 * s); g.lineTo(ox + 51.4 * s, oy + 89.2 * s); g.quadraticCurveTo(ox + 46.2 * s, oy + 91.2 * s, ox + 41 * s, oy + 89.2 * s); g.fill();
+  g.restore();
+};
+export type Msg8 = { role: "user" | "ai"; text: string; k?: number };
+/** wrap RTL text with **bold** runs into lines within width w; returns drawn height */
+const richText = (g: G, s: string, xr: number, y: number, w: number, px: number, col: string, lh = 1.6, k = 1) => {
+  const words = s.split(" "); const lines: { t: string; b: boolean }[][] = [[]]; let lw = 0, bold = false;
+  const shown = Math.round(words.length * Math.max(0, Math.min(1, k)));
+  words.slice(0, shown).forEach((wd) => {
+    const parts = wd.split("**"); const segs: { t: string; b: boolean }[] = [];
+    parts.forEach((p, i) => { if (i > 0) bold = !bold; if (p) segs.push({ t: p, b: bold }); });
+    g.font = FONT(700, px); const ww = segs.reduce((a, sg) => a + g.measureText(sg.t).width, 0) + px * 0.3;
+    if (lw + ww > w && lines[lines.length - 1].length) { lines.push([]); lw = 0; }
+    segs.forEach((sg, i) => lines[lines.length - 1].push({ t: sg.t + (i === segs.length - 1 ? " " : ""), b: sg.b })); lw += ww;
+  });
+  lines.forEach((ln, i) => { let x = xr; ln.forEach((sg) => { g.font = FONT(sg.b ? 700 : 400, px); g.fillStyle = sg.b ? INK : col; g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(sg.t, x, y + i * px * lh); x -= g.measureText(sg.t).width; }); });
+  return lines.length * px * lh;
+};
+export const drawAssist8 = (g: G, k: { msgs: Msg8[]; status: string | null; rec: number; t: number; open: number }) => {
+  // the page behind: the dashboard, dimmed
+  shell(g, "لوحة التحكم");
+  tr(g, "لوحة التحكم", 1200, 140, 56, INK, 700);
+  for (let i = 0; i < 6; i++) rr(g, 40 + (i % 3) * 395, 200 + Math.floor(i / 3) * 260, 375, 230, 26, CARD);
+  g.fillStyle = `rgba(0,0,0,${0.25 * k.open})`; g.fillRect(0, 0, 1600, 1000);
+  if (k.open <= 0) return;
+  const X0 = 16 - (1 - k.open) * 560, Wd = 500, Y0 = 16, Hd = 968;
+  g.save(); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 40; rr(g, X0, Y0, Wd, Hd, 34, BG); g.restore();
+  g.save(); g.beginPath(); g.roundRect(X0, Y0, Wd, Hd, 34); g.clip();
+  // header
+  g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(X0, Y0, Wd, 84); g.fillStyle = LINE; g.fillRect(X0, Y0 + 84, Wd, 2);
+  aiMark(g, X0 + Wd - 42, Y0 + 42, 22, k.t, !!k.status);
+  tr(g, "مساعد الكنترول", X0 + Wd - 76, Y0 + 30, 21, INK, 700); tr(g, "يعرض الأرقام، يرشدك، وينفّذ بعد تأكيدك", X0 + Wd - 76, Y0 + 58, 15, MUT);
+  for (const [i, s] of ["×", "+", "⟲"].entries()) tc(g, s, X0 + 30 + i * 40, Y0 + 44, 24, TEAL, 700);
+  // messages, newest at the bottom
+  const bottom = Y0 + Hd - 92; let y = bottom - 14;
+  const items: { h: number; draw: (y: number) => void }[] = [];
+  k.msgs.forEach((m) => {
+    if (m.role === "user") {
+      g.font = FONT(400, 19); const tw = Math.min(360, g.measureText(m.text).width + 34), lines = Math.ceil((g.measureText(m.text).width + 34) / 360), h = 24 + lines * 30;
+      items.push({ h, draw: (yy) => { rr(g, X0 + 16, yy, tw, h, 20, TEAL); richText(g, m.text, X0 + 16 + tw - 17, yy + 12 + 15, 330, 19, "#ffffff", 1.55); } });
+    } else {
+      const hh = richText(g, m.text, -9999, 0, 380, 19, INK, 1.75) + 24;
+      items.push({ h: hh, draw: (yy) => { rr(g, X0 + Wd - 16 - 420, yy, 420, hh, 20, CARD); richText(g, m.text, X0 + Wd - 34, yy + 12 + 17, 380, 19, "#3a3a3c", 1.75, m.k ?? 1); } });
+    }
+  });
+  if (k.status) items.push({ h: 34, draw: (yy) => { aiMark(g, X0 + Wd - 30, yy + 16, 13, k.t, true); tr(g, k.status!, X0 + Wd - 52, yy + 17, 17, MUT); } });
+  for (let i = items.length - 1; i >= 0; i--) { y -= items[i].h; items[i].draw(y); y -= 14; }
+  // composer
+  g.fillStyle = CARD; g.fillRect(X0, bottom, Wd, 92); g.fillStyle = LINE; g.fillRect(X0, bottom, Wd, 2);
+  if (k.rec > 0) {
+    rr(g, X0 + 64, bottom + 20, 300, 50, 22, "rgba(215,0,21,.1)");
+    g.fillStyle = `rgba(215,0,21,${0.6 + 0.4 * Math.sin(k.t * 8)})`; g.beginPath(); g.arc(X0 + 346, bottom + 45, 6, 0, 7); g.fill();
+    tr(g, "أسمعك… تكلّم بشكل طبيعي", X0 + 332, bottom + 46, 16, "#d70015", 700);
+    ltr(g, `0:0${Math.min(9, Math.floor(k.rec * 3))}`, X0 + 80, bottom + 46, 16, "#d70015", 700);
+    rr(g, X0 + 376, bottom + 22, 108, 46, 23, TEAL); tc(g, "↑ إرسال", X0 + 430, bottom + 46, 17, "#fff", 700);
+    tc(g, "×", X0 + 36, bottom + 45, 26, MUT);
+  } else {
+    tc(g, "📎", X0 + Wd - 34, bottom + 46, 22, TEAL);
+    rr(g, X0 + 64, bottom + 20, Wd - 124, 50, 22, "rgba(0,0,0,.045)"); tr(g, "اكتب أو تكلّم…", X0 + Wd - 70, bottom + 46, 17, "#8e8e93");
+    g.fillStyle = TEAL; g.beginPath(); g.arc(X0 + 38, bottom + 45, 21, 0, 7); g.fill();
+    g.fillStyle = "#fff"; rr(g, X0 + 33, bottom + 32, 10, 18, 5, "#fff"); g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(X0 + 38, bottom + 44, 9, 0.2, Math.PI - 0.2); g.stroke(); g.fillRect(X0 + 37, bottom + 53, 2, 5);
+  }
+  g.restore();
+};
