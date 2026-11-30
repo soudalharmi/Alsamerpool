@@ -150,7 +150,7 @@ async function main() {
     { t: B.TOP, cut: true, pos: V(0.5, 3.1, -1.35), look: V(0.5, 1.0, -2.15), fov: 52, roll: 0.35, cInf: 6, creep: 0.06 },
     { t: B.TOP + 0.05, dur: 1.2, pos: V(0.5, 3.0, -1.4), look: V(0.5, 1.0, -2.15), fov: 50, roll: -0.25, cInf: 6 },
     { t: B.DUTCH, cut: true, pos: V(-0.3, 1.45, -0.95), look: V(0.5, 1.45, -2.15), fov: 36, roll: 0.14, cInf: 12, creep: 0.13 },
-    { t: B.EYES, cut: true, pos: V(0.5, 1.42, -1.5), look: V(0.5, 1.4, -2.15), fov: 24, cInf: 16, creep: 0.1 },
+    { t: B.EYES, cut: true, pos: V(0.5, 1.36, -1.5), look: V(0.5, 1.34, -2.15), fov: 24, cInf: 16, creep: 0.1 },
     { t: T0.o1, cut: true, pos: V(0.6, 1.2, -1.05), look: V(0.5, 1.55, -2.15), fov: 38, roll: 0.05, cInf: 12, creep: 0.08 },
     // 2 — frozen time: orbit around him while the AI speaks, then everything collapses into one point; push into it
     { t: B.FREEZE, cut: true, pos: V(1.35, 1.5, -0.55), look: V(0.5, 1.4, -2.15), fov: 44, cInf: 6, creep: 0 },
