@@ -18,12 +18,15 @@ export const T0: Record<string, number> = { o1: 5.0, ai: 8.85, q1: 14.0, q2: 20.
 export const CLIP_AT = 40.4;
 export const TOTAL = CLIP_AT + 106 / 30;
 const B = {
-  FREEZE: 8.1, TRANS: 11.4, INTO: 12.6, POV0: 13.7,
+  ECU: 0, LOW: 0.9, TOP: 2.2, DUTCH: 3.4, EYES: 4.3,
+  FREEZE: 8.1, CONV: 11.4, ORB: 12.3, PUSH: 12.7, POV0: 13.7,
   Q1: 14.0, Q1POV: 15.1, Q1SENT: 16.3, Q1HOLO: 16.8, Q1ANS: 18.8,
   Q2: 20.0, Q2POV: 21.1, Q2SENT: 22.55, Q2HOLO: 23.0, Q2ANS: 25.0,
-  Q3: 26.3, Q3SENT: 29.65, Q3HOLO: 30.05, Q3ANS: 31.95,
-  OFFICE: 33.0, TWO: 35.6, ASKED: 38.83, REACT: 38.85, WIDE: 39.65,
+  Q3: 26.3, Q3POV: 27.4, Q3SENT: 29.65, Q3HOLO: 30.05, Q3ANS: 31.95,
+  OFFICE: 33.0, SAL: 34.05, SIP: 36.3, ASKED: 38.83, REACT: 39.4, WIDE: 99,
 };
+/** each hologram: analysis for ANALYZE s, then the big result card */
+const ANALYZE = 0.95;
 const LINES: { id: string; who: string; text: string }[] = [
   { id: "o1", who: "أبو راشد", text: "يا جماعة! | أنا صاحب مزاد، مب كمبيوتر!" },
   { id: "ai", who: "مساعد الكنترول", text: "ومن قال إنك لازم تحسب | كل شي بروحك؟" },
@@ -83,6 +86,8 @@ const BITS: Bit[] = [
   { kind: "t", s: "عدد 45", col: "#5eead4" }, { kind: "m", c: ["#ffd9a0", "#d9822b", "#5a2a0c"] }, { kind: "t", s: "مزاود ٢٧" }, { kind: "t", s: "3,100 د.إ", col: "#ffd34d" },
   { kind: "t", s: "؟", col: "#ffd34d" }, { kind: "m", c: ["#e5e5ea", "#2b2b31", "#000000"] }, { kind: "t", s: "9 ملم", col: "#5eead4" }, { kind: "t", s: "+850", col: "#34c759" },
   { kind: "t", s: "مزاود ٨" }, { kind: "t", s: "∑ ؟", col: "#ffffff" },
+  { kind: "t", s: "10 ملم", col: "#5eead4" }, { kind: "t", s: "12 ملم", col: "#5eead4" }, { kind: "m", c: ["#ffe3a3", "#f59e0b", "#7c2d12"] }, { kind: "t", s: "عدد 33", col: "#5eead4" },
+  { kind: "t", s: "+2,750", col: "#34c759" }, { kind: "t", s: "مزاود ١٩" }, { kind: "t", s: "8 ملم", col: "#5eead4" }, { kind: "t", s: "7,900 د.إ", col: "#ffd34d" },
 ];
 
 async function main() {
@@ -108,7 +113,7 @@ async function main() {
     const hf = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (W / H)), d = rw / wFrac / (2 * Math.tan(hf / 2));
     return { pos: c.clone().addScaledVector(n, d).add(V(0, 0.01, 0)), look: c };
   };
-  const rPanel = frameRegion(16, 16, 516, 984, 0.86), rWide = frameRegion(0, 0, 1600, 1000, 0.7);
+  const rPanel = frameRegion(16, 16, 516, 984, 0.86), rLow = frameRegion(30, 700, 500, 984, 0.98), rMsgs = frameRegion(20, 560, 512, 880, 1.0);
   const LAPW = new THREE.Vector3(); L.getWorldPosition(LAPW);
 
   const cards = { owner: new Card(e.scene), assist: new Card(e.scene, 2, 0.93) };
@@ -116,6 +121,7 @@ async function main() {
   fx.forEach((f) => { f.mesh.castShadow = false; f.shadow.visible = false; });
   // floating bits: drawn once (paper style), redrawn once in the teal digital style at the freeze
   const bits = BITS.map(() => new Card(e.scene, 1, 0.2, false));
+  const orb = new Card(e.scene, 1, 0.5, false); orb.mesh.castShadow = false; orb.shadow.visible = false;
   bits.forEach((b) => { b.mesh.castShadow = false; b.shadow.visible = false; });
   const drawBits = (digital: boolean) => bits.forEach((c, i) => c.draw((p: any) => {
     const b = BITS[i], g: CanvasRenderingContext2D = p.g;
@@ -135,31 +141,45 @@ async function main() {
   drawBits(false); let bitsDigital = false;
 
   const OD = V(0.5, 0, -2.15), SA = V(-1.0, 0, -1.25);
+  const C = V(OD.x, 1.48, OD.z + 0.62); // the single glowing point everything collapses into
   KEYS = [
-    // 1 — the overload: close on the owner as the bits start flying, an orbiting push, then the shout
-    { t: 0, pos: V(0.58, 1.5, -1.0), look: V(0.5, 1.45, -2.15), fov: 40, cInf: 10, creep: 0.06 },
-    { t: 0.6, dur: 2.2, pos: V(1.45, 1.4, -0.55), look: V(0.5, 1.42, -2.15), fov: 44, cInf: 8 },
-    { t: 2.8, dur: 2.2, pos: V(-0.45, 1.75, -0.45), look: V(0.5, 1.4, -2.15), fov: 46, roll: -0.04, cInf: 8 },
+    // 1 — the hook: extreme close-up on his face as the first bits slam in, then fast varied angles
+    { t: B.ECU, pos: V(0.52, 1.4, -1.42), look: V(0.5, 1.37, -2.15), fov: 30, cInf: 14, creep: 0.14 },
+    { t: B.LOW, cut: true, pos: V(1.5, 1.15, -0.95), look: V(0.5, 1.5, -2.15), fov: 40, roll: 0.06, cInf: 10, creep: 0.05 },
+    { t: B.LOW + 0.05, dur: 1.25, pos: V(-0.55, 1.2, -0.85), look: V(0.5, 1.5, -2.15), fov: 42, roll: -0.05, cInf: 10 },
+    { t: B.TOP, cut: true, pos: V(0.5, 3.1, -1.35), look: V(0.5, 1.0, -2.15), fov: 52, roll: 0.35, cInf: 6, creep: 0.06 },
+    { t: B.TOP + 0.05, dur: 1.2, pos: V(0.5, 3.0, -1.4), look: V(0.5, 1.0, -2.15), fov: 50, roll: -0.25, cInf: 6 },
+    { t: B.DUTCH, cut: true, pos: V(-0.3, 1.45, -0.95), look: V(0.5, 1.45, -2.15), fov: 36, roll: 0.14, cInf: 12, creep: 0.13 },
+    { t: B.EYES, cut: true, pos: V(0.5, 1.42, -1.5), look: V(0.5, 1.4, -2.15), fov: 24, cInf: 16, creep: 0.1 },
     { t: T0.o1, cut: true, pos: V(0.6, 1.2, -1.05), look: V(0.5, 1.55, -2.15), fov: 38, roll: 0.05, cInf: 12, creep: 0.08 },
-    // 2 — freeze: hold wide, push in slowly through the AI line, then toward the laptop
-    { t: B.FREEZE, cut: true, pos: V(0.5, 1.55, 0.55), look: V(0.5, 1.35, -2.15), fov: 48, cInf: 6, creep: 0.035 },
-    { t: B.TRANS, dur: 2.2, pos: V(1.25, 1.5, -0.3), look: V(0.95, 1.1, -1.65), fov: 46, cInf: 4 },
-    { t: B.POV0, cut: true, pos: rWide.pos, look: rWide.look, fov: 34, cInf: 0 },
-    { t: B.POV0 + 0.05, dur: 0.3, pos: rPanel.pos, look: rPanel.look, fov: 34, cInf: 0, creep: 0.003 },
-    // 3 — the questions
-    { t: B.Q1, cut: true, pos: V(0.56, 1.5, -0.6), look: V(0.5, 1.42, -2.15), fov: 36, cInf: 12, creep: 0.05 },
-    { t: B.Q1POV, cut: true, pos: rPanel.pos, look: rPanel.look, fov: 34, cInf: 0, creep: 0.003 },
-    { t: B.Q2, cut: true, pos: V(1.25, 1.45, -0.75), look: V(0.6, 1.38, -2.15), fov: 38, cInf: 12, creep: 0.05 },
-    { t: B.Q2POV, cut: true, pos: rPanel.pos, look: rPanel.look, fov: 34, cInf: 0, creep: 0.003 },
-    { t: B.Q3, cut: true, pos: rPanel.pos, look: rPanel.look, fov: 34, cInf: 0, creep: 0.003 },
-    // 4 — back in the office: Salloum walks in; «ما عرفت… سألت!»
-    { t: B.OFFICE, cut: true, pos: V(-0.5, 1.5, 1.8), look: V(-0.4, 1.05, -1.8), fov: 54, cInf: 5, creep: 0.03 },
-    { t: B.TWO, cut: true, pos: V(-0.45, 1.45, 0.9), look: V(-0.3, 1.1, -1.8), fov: 50, cInf: 7, creep: 0.03 },
-    { t: T0.o2, cut: true, pos: V(0.55, 1.32, -0.8), look: V(0.5, 1.12, -2.15), fov: 38, cInf: 12, creep: 0.04 },
-    { t: B.REACT, cut: true, pos: V(-0.95, 1.42, -0.25), look: V(-1.0, 1.3, -1.25), fov: 36, roll: 0.04, cInf: 12, creep: 0.06 },
-    { t: B.WIDE, cut: true, pos: V(-0.35, 1.45, 1.3), look: V(-0.3, 1.0, -1.8), fov: 52, cInf: 6, creep: 0.03 },
+    // 2 — frozen time: orbit around him while the AI speaks, then everything collapses into one point; push into it
+    { t: B.FREEZE, cut: true, pos: V(1.35, 1.5, -0.55), look: V(0.5, 1.4, -2.15), fov: 44, cInf: 6, creep: 0 },
+    { t: B.FREEZE + 0.05, dur: 3.3, pos: V(-0.45, 1.62, -0.6), look: V(0.5, 1.4, -2.15), fov: 44, cInf: 6, creep: 0 },
+    { t: B.CONV, dur: 0.9, pos: V(0.5, 1.5, 0.15), look: C, fov: 46, cInf: 5, creep: 0 },
+    { t: B.PUSH, dur: 1.0, pos: V(C.x, C.y, C.z + 0.22), look: C, fov: 40, cInf: 0, creep: 0 },
+    { t: B.POV0, cut: true, pos: rPanel.pos, look: rPanel.look, fov: 34, cInf: 0, creep: 0.004 },
+    // 3 — the questions: him asking (a new angle each time), the voice input, then the panel
+    { t: B.Q1, cut: true, pos: V(0.56, 1.5, -0.7), look: V(0.5, 1.42, -2.15), fov: 34, cInf: 13, creep: 0.07 },
+    { t: B.Q1POV, cut: true, pos: rLow.pos, look: rLow.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.Q1SENT - 0.05, dur: 0.4, pos: rMsgs.pos, look: rMsgs.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.Q1ANS, cut: true, pos: rMsgs.pos, look: rMsgs.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.Q2, cut: true, pos: V(1.3, 1.42, -0.85), look: V(0.6, 1.4, -2.15), fov: 36, roll: -0.03, cInf: 13, creep: 0.07 },
+    { t: B.Q2POV, cut: true, pos: rLow.pos, look: rLow.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.Q2SENT - 0.05, dur: 0.4, pos: rMsgs.pos, look: rMsgs.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.Q2ANS, cut: true, pos: rMsgs.pos, look: rMsgs.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.Q3, cut: true, pos: V(0.62, 1.18, -1.0), look: V(0.5, 1.52, -2.15), fov: 38, roll: 0.04, cInf: 12, creep: 0.07 },
+    { t: B.Q3POV, cut: true, pos: rLow.pos, look: rLow.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.Q3SENT - 0.05, dur: 0.4, pos: rMsgs.pos, look: rMsgs.look, fov: 34, cInf: 0, creep: 0.004 },
+    { t: B.Q3ANS, cut: true, pos: rMsgs.pos, look: rMsgs.look, fov: 34, cInf: 0, creep: 0.004 },
+    // 4 — back in the shop: track Salloum in, his surprise, the coffee, «ما عرفت…» (sip) «سألت!», his face
+    { t: B.OFFICE, cut: true, pos: V(-1.7, 1.5, 1.4), look: V(-1.1, 1.1, -1.8), fov: 52, cInf: 5, creep: 0 },
+    { t: B.OFFICE + 0.05, dur: 1.0, pos: V(-0.4, 1.5, 1.4), look: V(-0.4, 1.1, -1.8), fov: 52, cInf: 5, creep: 0.02 },
+    { t: B.SAL, cut: true, pos: V(-0.85, 1.4, 0.05), look: V(-1.0, 1.25, -1.25), fov: 40, cInf: 12, creep: 0.05 },
+    { t: B.SIP, cut: true, pos: V(0.55, 1.34, -0.75), look: V(0.5, 1.12, -2.15), fov: 38, cInf: 12, creep: 0.04 },
+    { t: B.ASKED - 0.02, cut: true, pos: V(0.52, 1.38, -1.15), look: V(0.5, 1.22, -2.15), fov: 34, roll: -0.02, cInf: 14, creep: 0.08 },
+    { t: B.REACT, cut: true, pos: V(-0.95, 1.42, -0.25), look: V(-1.0, 1.3, -1.25), fov: 34, roll: 0.04, cInf: 13, creep: 0.08 },
   ];
-  KICKS.push([0.05, 0.012], [T0.o1, 0.03], [T0.o1 + 0.6, 0.02], [B.FREEZE, 0.02], [B.REACT, 0.025]);
+  KICKS.push([0.05, 0.02], [B.LOW, 0.015], [B.TOP, 0.012], [B.DUTCH, 0.015], [B.EYES, 0.02], [T0.o1, 0.03], [T0.o1 + 0.6, 0.02], [B.FREEZE, 0.025], [B.ASKED, 0.012], [B.REACT, 0.025]);
 
   const $ = (id: string) => document.getElementById(id)!;
   const capEl = $("cap"), capWho = $("capwho"), capTxt = $("captxt");
@@ -191,23 +211,23 @@ async function main() {
       if (t >= sentAt[i] && t < ansAt[i]) status = qa.status;
       if (t >= ansAt[i]) msgs.push({ role: "ai", text: qa.a, k: P(t, ansAt[i], ansAt[i] + 0.7) });
     });
-    drawAssist8(LAP.g, { msgs: msgs.slice(-3), status, rec, t, open: eo(P(t, B.POV0 - 0.1, B.POV0 + 0.25)) });
+    drawAssist8(LAP.g, { msgs: msgs.slice(-3), status, rec, t, open: eo(P(t, B.POV0 - 0.05, B.POV0 + 0.3)) });
     LAP.t.needsUpdate = true;
-    const pov = t >= B.POV0 && t < B.OFFICE && !(t >= B.Q1 && t < B.Q1POV) && !(t >= B.Q2 && t < B.Q2POV);
+    const pov = t >= B.POV0 && t < B.OFFICE && !(t >= B.Q1 && t < B.Q1POV) && !(t >= B.Q2 && t < B.Q2POV) && !(t >= B.Q3 && t < B.Q3POV);
     // ---- the owner (أبو راشد) ----
     {
       const tO = talking(["o1", "q1", "q2", "q3", "o2"], t);
       let o: GulfOpts = { expr: "smile", talk: tO, blink: blinkOf(3, t), facing: 0 };
       let y = 0;
-      if (t < T0.o1) o = { ...o, expr: t < 2 ? "neutral" : "nervous", L: { a: "hip", b: "shrug", k: P(t, 2.5, 3.0) }, R: { a: "hip", b: "shrug", k: P(t, 2.5, 3.0) }, look: Math.sin(t * 3) > 0 ? 1 : -1, headTilt: 3 * Math.sin(t * 5) };
+      if (t < T0.o1) o = { ...o, expr: t < B.TOP ? "nervous" : t < B.EYES ? "pained" : "shock", L: { a: "hip", b: "shrug", k: P(t, 2.5, 3.0) }, R: { a: "hip", b: "shrug", k: P(t, 2.5, 3.0) }, look: Math.sin(t * 3) > 0 ? 1 : -1, headTilt: 3 * Math.sin(t * 5) };
       else if (t < B.FREEZE) o = { ...o, expr: "shock", L: { a: "hands_up" }, R: { a: "hands_up" }, bounce: 0.2 * Math.abs(Math.sin((t - T0.o1) * 7)) };
-      else if (t < B.TRANS) o = { ...o, expr: "dazed", L: { a: "hands_up" }, R: { a: "hands_up" }, blink: 0, talk: 0 };
-      else if (t < B.OFFICE) o = { ...o, expr: t < B.Q1 ? "relief_open" : "smile", L: { a: "hip" }, R: { a: "type" }, facing: 1, look: 1 };
+      else if (t < B.PUSH) o = { ...o, expr: "shock", L: { a: "hands_up" }, R: { a: "hands_up" }, blink: 0, talk: 0, bounce: 0.2 * Math.abs(Math.sin((B.FREEZE - T0.o1) * 7)) };
+      else if (t < B.OFFICE) { const ask = [B.Q1, B.Q2, B.Q3].findIndex((q) => t >= q && t < q + 1.15); o = { ...o, expr: ask === 1 ? "smile" : ask === 2 ? "grin" : "smile", L: { a: "hip", b: "explain", k: ask === 2 ? 1 : 0 }, R: { a: "type" }, facing: 1, look: 1, headTilt: ask === 1 ? -5 : 0 }; }
       else { // relaxed, seated behind the desk with his coffee
-        y = -0.14; const sip = t > T0.o2 + 1.3 && t < T0.o2 + 2.1;
-        o = { ...o, expr: t < T0.o2 ? "smile_closed" : t < B.ASKED ? "smile" : "grin", L: { a: "hip" }, R: { a: sip ? "fist" : "phone" }, propR: "finjan", facing: -1, talk: sip ? 0 : tO };
+        y = -0.14; const sip = t > T0.o2 + 1.2 && t < B.ASKED - 0.1;
+        o = { ...o, expr: t < T0.o2 ? "smile_closed" : sip ? "smile_closed" : t < B.ASKED ? "smile" : "grin", headTilt: t >= B.ASKED ? 6 : 0, L: { a: "hip" }, R: { a: sip ? "fist" : "phone" }, propR: "finjan", facing: -1, talk: sip ? 0 : tO };
       }
-      const show = !pov && t >= 0 && !(t >= B.REACT && t < B.WIDE);
+      const show = !pov && t >= 0 && !(t >= B.REACT && t < CLIP_AT) && !(t >= B.SAL && t < B.SIP);
       cards.owner.draw(pose(OWNER, o)); cards.owner.place(OD.x, y, OD.z, e.cam, show);
     }
     // ---- Salloum (سلّوم) ----
@@ -216,31 +236,39 @@ async function main() {
       const walk = P(t, B.OFFICE, B.OFFICE + 0.9);
       const at = V(lerp(-2.6, SA.x, walk), 0, lerp(-0.9, SA.z, walk));
       let o: GulfOpts = { expr: "neutral", talk: tA, blink: blinkOf(5, t), facing: 1, walking: walk > 0 && walk < 1, walk: t * 1.6, L: { a: "hug" }, R: { a: "hug" }, propL: "papers" };
-      if (t > B.OFFICE + 0.9) o = { ...o, expr: t < T0.a1 ? "shock" : t < B.ASKED ? "relief_open" : t < B.WIDE ? "dazed" : "laugh", L: { a: t < B.ASKED ? "hands_up" : "hug" }, R: { a: t < B.ASKED ? "hands_up" : "hug" }, propL: t < B.ASKED ? null : "papers", glassesOff: t >= B.REACT && t < B.WIDE ? 0.6 : 0 };
+      if (t > B.OFFICE + 0.9) o = { ...o, expr: t < T0.a1 ? "shock" : t < B.SIP ? "relief_open" : t < B.REACT ? "neutral" : "dazed", headTilt: t >= B.REACT ? -8 : 0, L: { a: t < B.ASKED ? "hands_up" : "hug" }, R: { a: t < B.ASKED ? "hands_up" : "hug" }, propL: t < B.ASKED ? null : "papers", glassesOff: t >= B.REACT ? eo(P(t, B.REACT + 0.1, B.REACT + 0.3)) * 0.7 : 0 };
       cards.assist.draw(pose(ASSIST, o)); cards.assist.place(at.x, 0, at.z, e.cam, t >= B.OFFICE && !pov);
     }
     // ---- the floating bits ----
     if (t >= B.FREEZE && !bitsDigital) { drawBits(true); bitsDigital = true; } else if (t < B.FREEZE && bitsDigital) { drawBits(false); bitsDigital = false; }
-    const tf = Math.min(t, B.FREEZE), phase = 0.55 * tf + 0.09 * tf * tf;
+    const tf = Math.min(t, B.FREEZE), phase = 0.7 * tf + 0.11 * tf * tf;
     bits.forEach((c, i) => {
-      const born = i * 0.19, pop = eo(P(t, born, born + 0.25));
-      const a = i * 2.4 + phase * (0.8 + (i % 4) * 0.12) * (i % 2 ? 1 : -1), r = 0.7 + (i % 5) * 0.15;
-      let p = V(OD.x + Math.cos(a) * r, 0.75 + ((i * 7) % 11) * 0.13 + 0.08 * Math.sin(tf * 2 + i), OD.z + 0.1 + Math.sin(a) * r * 0.45);
-      // after the freeze: line up into a neat grid in front of him, then stream into the laptop
-      const org = glide(P(t, B.TRANS, B.TRANS + 1.0)), into = glide(P(t, B.INTO + (i % 11) * 0.04, B.INTO + 0.55 + (i % 11) * 0.04));
-      const grid = V(OD.x - 0.75 + (i % 6) * 0.3, 1.0 + Math.floor(i / 6) * 0.3, OD.z + 0.75);
-      p = p.lerp(grid, org).lerp(LAPW, into);
-      c.mesh.scale.setScalar(Math.max(0.001, pop * (1 - into) * (t >= B.FREEZE && t < B.TRANS ? 1 + 0.04 * Math.sin(t * 6 + i) : 1)));
-      c.place(p.x, p.y, p.z, e.cam, t >= born && into < 1 && !pov && t < B.OFFICE);
+      const born = i < 3 ? 0.04 + i * 0.1 : 0.3 + i * 0.085, pop = eo(P(t, born, born + 0.2));
+      const a = i * 2.4 + phase * (0.8 + (i % 4) * 0.12) * (i % 2 ? 1 : -1), r = i < 4 ? lerp(0.3, 0.7 + (i % 5) * 0.15, P(t, 0.8, 1.6)) : 0.7 + (i % 5) * 0.15;
+      let p = V(OD.x + Math.cos(a) * r, i < 4 ? lerp(1.25 + (i % 2) * 0.25, 0.75 + ((i * 7) % 11) * 0.13, P(t, 0.8, 1.6)) : 0.75 + ((i * 7) % 11) * 0.13 + 0.08 * Math.sin(tf * 2 + i), OD.z + 0.05 + Math.sin(a) * r * 0.45);
+      if (i < 4) { const ecu = 1 - P(t, B.LOW - 0.05, B.LOW); if (ecu > 0) p = p.lerp(V(OD.x + (i % 2 ? 0.105 : -0.105) + 0.015 * Math.sin(t * 9 + i), (i < 2 ? 1.43 : 1.24) + 0.015 * Math.cos(t * 7 + i), OD.z + 0.14), ecu); }
+      // after the freeze: a slow drift, then a spiral into the single glowing point
+      const conv = glide(P(t, B.CONV + (i % 9) * 0.035, B.CONV + 0.75 + (i % 9) * 0.035));
+      if (conv > 0) { const d = p.clone().sub(C), ang = conv * 2.6; const rx = d.x * Math.cos(ang) - d.z * Math.sin(ang), rz = d.x * Math.sin(ang) + d.z * Math.cos(ang); p = V(C.x + rx * (1 - conv), C.y + d.y * (1 - conv), C.z + rz * (1 - conv)); }
+      c.mesh.scale.setScalar(Math.max(0.001, pop * (i < 4 ? lerp(0.45, 1, P(t, B.LOW - 0.05, B.LOW)) : 1) * (1 - conv) * (t >= B.FREEZE && t < B.CONV ? 1 + 0.04 * Math.sin(t * 6 + i) : 1)));
+      c.place(p.x, p.y, p.z, e.cam, t >= born && conv < 1 && !pov && t < B.POV0);
     });
+    // the glowing point: born as the bits arrive, becomes the assistant's mark; the camera flies into it
+    const ok = eo(P(t, B.CONV + 0.3, B.ORB + 0.2)), og = P(t, B.ORB, B.POV0);
+    orb.draw((p: any) => { const g: CanvasRenderingContext2D = p.g;
+      const R0 = 70 + 160 * og, gr = g.createRadialGradient(300, 500, 0, 300, 500, 300); gr.addColorStop(0, "rgba(220,255,250,1)"); gr.addColorStop(0.25, "rgba(94,234,212,.85)"); gr.addColorStop(1, "rgba(20,184,166,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(300, 500, 300, 0, 7); g.fill();
+      if (og > 0) { g.globalAlpha = Math.min(1, og * 3); aiMark(g, 300, 500, R0 * 0.75, t, true); g.globalAlpha = 1; } });
+    orb.mesh.scale.setScalar(Math.max(0.001, ok * (0.6 + 0.25 * og)));
+    orb.place(C.x, C.y - 0.5 * 0.5 * (0.6 + 0.25 * og) * ok + 0.0, C.z, e.cam, ok > 0 && t < B.POV0);
     // ---- effects ----
     fx.forEach((f) => f.place(0, -50, 0, e.cam, false));
     let fi = 0;
     const fxAt = (draw: (p: any) => void, x: number, y: number, z: number, sc = 1) => { const f = fx[fi++]; if (!f) return; f.draw(draw); f.mesh.scale.setScalar(sc); f.place(x, y, z, e.cam, true); };
     if (t > 2.6 && t < B.FREEZE) fxAt((p) => fxSweat(p), OD.x - 0.25, 1.62, OD.z + 0.2, 0.5);
     if (t > T0.o1 && t < B.FREEZE) fxAt((p) => fxText(p, "!!", "#ff5a5a", 260), OD.x + 0.35, 1.85, OD.z + 0.1, 0.45);
-    if (t >= B.WIDE && t < CLIP_AT) fxAt((p) => fxSparkle(p, t * 3, "#fde68a"), OD.x, 1.0, OD.z + 0.1, 0.9);
-    if (t >= B.REACT && t < B.WIDE) fxAt((p) => fxQuestion(p), SA.x + 0.28, 1.9, SA.z + 0.1, 0.4);
+    if (t >= B.ASKED && t < B.REACT) fxAt((p) => fxSparkle(p, t * 3, "#fde68a"), OD.x, 1.05, OD.z + 0.1, 0.9);
+    if (t >= B.REACT && t < CLIP_AT) fxAt((p) => fxQuestion(p), SA.x + 0.28, 1.9, SA.z + 0.1, 0.4 * eo(P(t, B.REACT + 0.1, B.REACT + 0.25)));
     e.render();
 
     // ---- overlays ----
@@ -251,9 +279,20 @@ async function main() {
       capWho.style.background = ch.id === "ai" ? "#14b8a6" : ch.id[0] === "a" ? "#c2410c" : "#0f766e";
     } else capEl.style.opacity = "0";
     $("tint").style.opacity = String(0.9 * dg * (pov ? 0 : 1));
+    $("vig").style.opacity = pov || holoK > 0 ? "0" : "1";
+    const rays = $("rays"), rk = P(t, B.CONV + 0.3, B.ORB) * (1 - P(t, B.POV0 - 0.05, B.POV0 + 0.1)); rays.style.opacity = String(rk); rays.style.transform = `translate(-50%,-50%) rotate(${t * 25}deg) scale(${1 + P(t, B.PUSH, B.POV0) * 1.5})`;
+    const por = $("portal"), pk = P(t, B.POV0 - 0.3, B.POV0); por.style.opacity = String(pk > 0 ? 1 - P(t, B.POV0, B.POV0 + 0.35) : 0); por.style.clipPath = `circle(${pk * 120}% at 50% 45%)`;
     $("digital").style.opacity = String(dg * (pov || holoK > 0 ? 0 : 1) * (0.55 + 0.1 * Math.sin(t * 2)));
     const sc = $("scan"); const sk = P(t, B.FREEZE, B.FREEZE + 0.7); sc.style.opacity = String(sk > 0 && sk < 1 ? 1 : 0); sc.style.top = `${lerp(-220, 1920, sk)}px`;
-    $("flash").style.opacity = String(Math.max(0, 0.7 * (1 - Math.abs(t - B.FREEZE) / 0.12), 0.45 * (1 - Math.abs(t - B.POV0) / 0.15), ...holoAt.map((h) => 0.35 * (1 - Math.abs(t - h) / 0.12))));
+    $("flash").style.opacity = String(Math.max(0, 0.7 * (1 - Math.abs(t - B.FREEZE) / 0.12), 0.3 * (1 - Math.abs(t - B.LOW) / 0.08), 0.3 * (1 - Math.abs(t - B.TOP) / 0.08), 0.3 * (1 - Math.abs(t - B.DUTCH) / 0.08), 0.3 * (1 - Math.abs(t - B.EYES) / 0.08), ...holoAt.map((h) => 0.35 * (1 - Math.abs(t - h) / 0.12)), ...holoAt.map((h) => 0.4 * (1 - Math.abs(t - h - ANALYZE) / 0.1))));
+    // the answer lifts out of the panel, large
+    const ai = ansAt.findIndex((a, i) => t >= a && t < (i < 2 ? qAt[i + 1] : B.OFFICE)), ansEl = $("ans");
+    if (ai >= 0) {
+      const u = t - ansAt[ai], k2 = eo(P(u, 0.15, 0.5)), out = P(t, (ai < 2 ? qAt[ai + 1] : B.OFFICE) - 0.2, ai < 2 ? qAt[ai + 1] : B.OFFICE);
+      $("anstxt").innerHTML = QA[ai].a.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"); ansEl.style.opacity = String(k2 * (1 - out));
+      ansEl.style.transform = `translate(-50%,-50%) translateY(${(1 - k2) * 380}px) scale(${lerp(0.55, 1, k2)})`; $("dimpov").style.opacity = String(0.55 * k2 * (1 - out));
+      const amk = ($("ansmk") as HTMLCanvasElement).getContext("2d")!; amk.clearRect(0, 0, 120, 120); aiMark(amk, 60, 60, 60, t);
+    } else { ansEl.style.opacity = "0"; $("dimpov").style.opacity = "0"; }
     // the question chip (what he asked, while he speaks)
     const qEl = $("q"), qi = qAt.findIndex((q, i) => t >= q && t < sentAt[i] + 0.3);
     if (qi >= 0) { qEl.textContent = "🎙 " + QA[qi].q; const qk = eo(P(t, qAt[qi] + 0.1, qAt[qi] + 0.35)) * (1 - P(t, sentAt[qi], sentAt[qi] + 0.3)); qEl.style.opacity = String(pov ? 0 : qk); qEl.style.transform = `translate(-50%,0) scale(${lerp(0.85, 1, qk)})`; }
@@ -270,21 +309,26 @@ async function main() {
         const x = 540 + Math.cos(a) * r * 0.6, y = 900 + Math.sin(a) * r;
         pfx.fillStyle = `rgba(94,234,212,${0.15 + 0.6 * ph})`; pfx.beginPath(); pfx.arc(x, y, 2 + 3 * ph, 0, 7); pfx.fill();
       }
-      ["h1", "h2", "h3"].forEach((id, j) => { const el = $(id); el.style.opacity = String(j === hi ? 1 : 0); el.style.transform = `translateY(${(1 - eo(P(u, 0, 0.35))) * 60}px)`; });
+      const res = eo(P(u, ANALYZE, ANALYZE + 0.3));
+      ["h1", "h2", "h3"].forEach((id, j) => { const el = $(id); el.style.opacity = String(j === hi ? 1 - res : 0); el.style.transform = `translateY(${(1 - eo(P(u, 0, 0.3))) * 60}px) scale(${1 - 0.15 * res})`; el.style.filter = `blur(${res * 8}px)`; });
+      ["r1", "r2", "r3"].forEach((id, j) => { const el = $(id); el.style.opacity = String(j === hi ? res : 0); el.style.transform = `translate(-50%,-50%) scale(${lerp(0.7, 1, res) + 0.03 * Math.max(0, u - ANALYZE - 0.3)})`; });
+      if (hi === 2) { const m1 = eo(P(u, ANALYZE, ANALYZE + 0.3)), m2 = eo(P(u, ANALYZE + 0.45, ANALYZE + 0.75));
+        $("m1").style.opacity = String(m1); $("m1").style.transform = `translateX(${(1 - m1) * 200}px)`; $("m2").style.opacity = String(m2); $("m2").style.transform = `translateX(${(1 - m2) * -200}px)`;
+        $("mv1").textContent = String(Math.round(48 * eo(P(u, ANALYZE, ANALYZE + 0.4)))); $("mv2").textContent = Math.round(9850 * eo(P(u, ANALYZE + 0.45, ANALYZE + 0.9))).toLocaleString("en-US"); }
       if (hi === 0) document.querySelectorAll<HTMLElement>("#h1 .brow").forEach((r, i) => {
-        const kk = eo(P(u, 0.1 + i * 0.12, 0.4 + i * 0.12)); r.style.opacity = String(kk); r.style.transform = `translateX(${(1 - kk) * -80}px) scale(${i === 0 ? 1 + 0.04 * eo(P(u, 1.15, 1.35)) : 1})`;
-        const bar = r.querySelector<HTMLElement>(".bb i")!; bar.style.width = `${+bar.dataset.w! * eo(P(u, 0.3 + i * 0.1, 1.0 + i * 0.1))}%`;
-        r.classList.toggle("top", i === 0 && u > 1.15); const cr = r.querySelector<HTMLElement>(".crown"); if (cr) cr.style.opacity = String(eo(P(u, 1.15, 1.35)));
+        const kk = eo(P(u, 0.05 + i * 0.07, 0.3 + i * 0.07)); r.style.opacity = String(kk); r.style.transform = `translateX(${(1 - kk) * -80}px) scale(${i === 0 ? 1 + 0.04 * eo(P(u, 0.7, 0.85)) : 1})`;
+        const bar = r.querySelector<HTMLElement>(".bb i")!; bar.style.width = `${+bar.dataset.w! * eo(P(u, 0.2 + i * 0.05, 0.75 + i * 0.05))}%`;
+        r.classList.toggle("top", i === 0 && u > 0.7); const cr = r.querySelector<HTMLElement>(".crown"); if (cr) cr.style.opacity = String(eo(P(u, 0.7, 0.85)));
       });
       if (hi === 1) document.querySelectorAll<HTMLElement>("#h2 .inv").forEach((r, i) => {
         // cards drop in shuffled, then sort biggest first; the late ones turn red
-        const kk = eo(P(u, 0.1 + i * 0.1, 0.4 + i * 0.1)), from = [2, 0, 1][i], sort = glide(P(u, 0.7, 1.1));
+        const kk = eo(P(u, 0.05 + i * 0.07, 0.3 + i * 0.07)), from = [2, 0, 1][i], sort = glide(P(u, 0.35, 0.65));
         r.style.opacity = String(kk); r.style.transform = `translateY(${(from - i) * 170 * (1 - sort) + (1 - kk) * 60}px)`;
-        r.classList.toggle("late", i < 2 && u > 1.2); (r.querySelector(".b") as HTMLElement).style.opacity = String(i < 2 ? eo(P(u, 1.2, 1.4)) : eo(P(u, 1.1, 1.3)));
+        r.classList.toggle("late", i < 2 && u > 0.7); (r.querySelector(".b") as HTMLElement).style.opacity = String(eo(P(u, 0.65, 0.8)));
       });
       if (hi === 2) {
-        const c = eo(P(u, 0.2, 1.3)); $("k1").textContent = String(Math.round(48 * c)); $("k2").textContent = Math.round(9850 * c).toLocaleString("en-US");
-        document.querySelectorAll<HTMLElement>("#h3 .bars div").forEach((b, i) => { b.style.height = `${+b.dataset.h! * eo(P(u, 0.2 + i * 0.12, 0.8 + i * 0.12)) * 0.85}%`; });
+        const c = eo(P(u, 0.1, 0.9)); $("k1").textContent = String(Math.round(48 * c)); $("k2").textContent = Math.round(9850 * c).toLocaleString("en-US");
+        document.querySelectorAll<HTMLElement>("#h3 .bars div").forEach((b, i) => { b.style.height = `${+b.dataset.h! * eo(P(u, 0.1 + i * 0.08, 0.6 + i * 0.08)) * 0.85}%`; });
       }
     }
   };

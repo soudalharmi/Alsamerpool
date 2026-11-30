@@ -91,10 +91,43 @@ canvas#c{position:absolute;inset:0;width:1080px;height:1920px}
 .bars{display:flex;align-items:flex-end;gap:26px;height:300px;margin-top:34px;padding:30px 40px}.bars div{flex:1;border-radius:14px 14px 4px 4px;background:linear-gradient(180deg,#5eead4,#0f766e);position:relative}
 .bars div span{position:absolute;bottom:-46px;left:0;right:0;text-align:center;font-size:24px;color:#7ee0d3}
 #q{left:540px;top:150px;white-space:nowrap;padding:16px 34px;border-radius:999px;background:rgba(15,118,110,.92);color:#fff;font-size:40px;font-weight:700;border:3px solid rgba(255,255,255,.35);box-shadow:0 0 40px rgba(45,212,191,.45)}
+
+#vig{inset:0;background:radial-gradient(85% 65% at 50% 42%,transparent 55%,rgba(8,4,12,.55) 100%);opacity:1}
+#rays{left:540px;top:820px;width:2600px;height:2600px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(160,255,240,.22) 0 4deg,transparent 4deg 14deg);mask-image:radial-gradient(circle,#000 0,transparent 60%);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 60%);mix-blend-mode:screen}
+#portal{inset:0;background:radial-gradient(circle at 50% 45%,#ffffff 0,#ccfbf1 25%,#14b8a6 60%,#0f766e 100%)}
+#dimpov{inset:0;background:rgba(4,30,28,.85);backdrop-filter:blur(6px)}
+.rc{position:absolute;left:540px;top:900px;width:940px;opacity:0;direction:rtl;text-align:center}
+.rc .lab{font-size:40px;font-weight:700;color:#7ee0d3;margin-bottom:22px}
+.rc .card{padding:48px 40px 44px;border-radius:48px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:3px solid rgba(126,224,211,.45);box-shadow:0 30px 90px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+#r1 .card{border-color:#f6c453;box-shadow:0 0 120px rgba(246,196,83,.35),0 30px 90px rgba(0,0,0,.45)}
+#r1 .big{width:250px;height:250px;margin:0 auto 26px;border-radius:50%;border:8px solid #f6c453;background:radial-gradient(circle at 50% 38%,#e6f4f2 0 22%,transparent 23%),radial-gradient(ellipse at 50% 100%,#e6f4f2 0 45%,transparent 46%),#2a6d67;box-shadow:0 0 80px rgba(246,196,83,.55)}
+.rc .crown2{display:inline-block;font-size:36px;font-weight:700;color:#3b2a05;background:#f6c453;border-radius:999px;padding:8px 34px;margin-bottom:24px}
+.rc .nm{font-size:110px;font-weight:700;color:#fff;line-height:1.1}
+.rc .stats{display:flex;justify-content:center;gap:24px;margin-top:30px}
+.rc .st{flex:1;padding:22px 10px;border-radius:30px;background:rgba(255,255,255,.08)}
+.rc .st b{display:block;font-size:74px;color:#fff;line-height:1.1}.rc .st span{font-size:32px;color:#7ee0d3}
+.rc .st.gold b{background:linear-gradient(180deg,#fff8dc 15%,#f6c453 60%,#c98a1a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#r2 .card{border-color:rgba(255,99,99,.75);box-shadow:0 0 120px rgba(255,80,80,.3),0 30px 90px rgba(0,0,0,.45)}
+#r2 .cnt{display:inline-flex;align-items:center;justify-content:center;width:190px;height:190px;border-radius:50%;background:#ff5a5a;color:#fff;font-size:120px;font-weight:700;box-shadow:0 0 70px rgba(255,90,90,.6)}
+#r2 .ln{display:flex;justify-content:space-between;align-items:center;font-size:50px;font-weight:700;color:#fff;padding:22px 30px;border-radius:28px;background:rgba(255,255,255,.08);margin-top:18px}
+#r2 .ln small{font-size:30px;color:#fff;background:#ff5a5a;border-radius:999px;padding:4px 18px;margin-inline-start:14px}
+#r2 .ln.o{font-size:38px;color:#cfe9e5}#r2 .ln.o small{background:rgba(255,255,255,.18)}
+#r3{top:880px}
+#r3 .m{padding:40px;border-radius:48px;margin-bottom:34px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:3px solid rgba(126,224,211,.45);box-shadow:0 30px 90px rgba(0,0,0,.45)}
+#r3 .m .l{font-size:44px;color:#7ee0d3;font-weight:700}#r3 .m .v{font-size:240px;font-weight:700;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums}#r3 .m .u{font-size:46px;color:#e6fffb;font-weight:700}
+#r3 #m2{border-color:#f6c453;box-shadow:0 0 120px rgba(246,196,83,.3),0 30px 90px rgba(0,0,0,.45)}
+#r3 #m2 .v{background:linear-gradient(180deg,#fff8dc 15%,#f6c453 60%,#c98a1a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rc .tag{margin-top:24px}
+#ans{left:540px;top:900px;width:960px;direction:rtl;text-align:right;background:#ffffff;border-radius:44px;padding:36px 44px 40px;box-shadow:0 40px 120px rgba(0,0,0,.5);border:3px solid rgba(15,118,110,.25)}
+#ans .hd{display:flex;align-items:center;gap:18px;margin-bottom:18px;font-size:34px;font-weight:700;color:#1c1c1e}#ans .hd canvas{width:64px;height:64px;border-radius:50%}
+#ans .hd span{font-size:26px;color:#6e6e73;font-weight:400;margin-inline-start:auto}
+#anstxt{font-size:54px;line-height:1.55;color:#3a3a3c}#anstxt b{color:#0f766e}
 </style></head>
 <body><div id="stage">
 <canvas id="c" width="1080" height="1920"></canvas>
 <div id="tint" class="ov"></div>
+<div id="vig" class="ov"></div>
+<div id="rays" class="ov"></div>
 <div id="digital" class="ov"></div>
 <div id="scan" class="ov"></div>
 <div id="holo" class="ov"><canvas id="pfx" width="1080" height="1920"></canvas>
@@ -103,7 +136,18 @@ canvas#c{position:absolute;inset:0;width:1080px;height:1920px}
  <div id="h3" class="hp"><div class="hh"><div class="t">مبيعات هالشهر<small>من تقرير الأرباح</small></div><div class="mk"></div></div>
   <div class="kpis"><div class="kpi glass"><div class="l">القطع المباعة</div><div class="v" id="k1">0</div><div class="u">قطعة</div></div><div class="kpi glass gold"><div class="l">صافي الربح</div><div class="v" id="k2">0</div><div class="u">د.إ</div></div></div>
   <div class="bars glass"><div data-h="55"><span>الأسبوع ١</span></div><div data-h="80"><span>الأسبوع ٢</span></div><div data-h="68"><span>الأسبوع ٣</span></div><div data-h="100"><span>الأسبوع ٤</span></div></div><div class="tag">بيانات توضيحية</div></div>
+
+ <div id="r1" class="rc"><div class="card"><div class="crown2">👑 الأكثر شراءً هالشهر</div><div class="big"></div><div class="nm">مشتري ١</div>
+  <div class="stats"><div class="st"><b>7</b><span>مسابيح</span></div><div class="st gold"><b>12,400</b><span>د.إ</span></div></div></div><div class="tag">بيانات توضيحية</div></div>
+ <div id="r2" class="rc"><div class="lab">متأخرين في الدفع</div><div class="card"><div class="cnt">2</div>
+  <div class="ln"><span>مشتري ٤</span><span>2,300 د.إ<small>متأخرة</small></span></div><div class="ln"><span>مشتري ٢</span><span>1,150 د.إ<small>متأخرة</small></span></div>
+  <div class="ln o"><span>مشتري ٥</span><span>600 د.إ<small>غير مدفوعة</small></span></div></div><div class="tag">بيانات توضيحية</div></div>
+ <div id="r3" class="rc"><div class="m" id="m1"><div class="l">القطع المباعة هالشهر</div><div class="v" id="mv1">0</div><div class="u">قطعة</div></div>
+  <div class="m" id="m2"><div class="l">صافي الربح</div><div class="v" id="mv2">0</div><div class="u">د.إ</div></div><div class="tag">بيانات توضيحية</div></div>
 </div>
+<div id="dimpov" class="ov"></div>
+<div id="ans" class="ov"><div class="hd"><canvas id="ansmk" width="120" height="120"></canvas>مساعد الكنترول<span>بيانات توضيحية</span></div><div id="anstxt"></div></div>
+<div id="portal" class="ov"></div>
 <div id="q" class="ov"></div>
 <div id="cap" class="ov"><span id="capwho"></span><span id="captxt"></span></div>
 <div id="flash" class="ov"></div>

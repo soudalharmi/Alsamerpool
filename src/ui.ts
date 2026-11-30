@@ -426,6 +426,17 @@ export const drawAssist8 = (g: G, k: { msgs: Msg8[]; status: string | null; rec:
   for (const [i, s] of ["×", "+", "⟲"].entries()) tc(g, s, X0 + 30 + i * 40, Y0 + 44, 24, TEAL, 700);
   // messages, newest at the bottom
   const bottom = Y0 + Hd - 92; let y = bottom - 14;
+  if (!k.msgs.length && !k.status) { // the real empty state: mark, «كيف أقدر أساعدك؟», suggestion chips
+    aiMark(g, X0 + Wd / 2, Y0 + 250, 52, k.t);
+    tc(g, "كيف أقدر أساعدك؟", X0 + Wd / 2, Y0 + 345, 22, INK, 700);
+    tc(g, "اسأل عن المبيعات والفواتير والأرصدة، أو اطلب تسجيل دفعة.", X0 + Wd / 2, Y0 + 385, 15, MUT);
+    const S = ["كم مبيعات اليوم؟", "أفضل ٥ مشترين هذا الشهر", "أي المسابيح صار لها أطول مدة عندنا؟", "سجّل مصروف ١٠ تغليف", "من المشترين المتأخرين في الدفع؟", "كم أدين للملاك الآن؟"];
+    let cy = Y0 + 440; let row: string[] = []; const rows: string[][] = [];
+    g.font = FONT(400, 15); let rw = 0;
+    S.forEach((c) => { const w = g.measureText(c).width + 34; if (rw + w > Wd - 40 && row.length) { rows.push(row); row = []; rw = 0; } row.push(c); rw += w + 10; }); rows.push(row);
+    rows.forEach((r) => { g.font = FONT(400, 15); const tw = r.reduce((a2, c) => a2 + g.measureText(c).width + 44, -10); let x = X0 + Wd / 2 + tw / 2;
+      r.forEach((c) => { g.font = FONT(400, 15); const w = g.measureText(c).width + 34; rr(g, x - w, cy - 18, w, 36, 18, CARD); tc(g, c, x - w / 2, cy, 15, INK); x -= w + 10; }); cy += 48; });
+  }
   const items: { h: number; draw: (y: number) => void }[] = [];
   k.msgs.forEach((m) => {
     if (m.role === "user") {
