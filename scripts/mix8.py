@@ -3,7 +3,7 @@ import json, os, subprocess, numpy as np
 import mix as M
 ROOT = M.ROOT; SR = M.SR
 bt = json.load(open(os.path.join(ROOT, "out/beats8.json"))); T0, B = bt["T0"], bt["B"]
-CLIP_AT = 40.4; TOTAL = CLIP_AT + 106 / 30
+CLIP_AT = T0["o2"] + 2.23 + 1.05; CTA_AT = CLIP_AT + 106 / 30 + 0.1; TOTAL = CTA_AT + 2.2
 N = int(TOTAL * SR); vo, mus, sfx = np.zeros((N, 2)), np.zeros((N, 2)), np.zeros((N, 2))
 PAN = {"o": 0.0, "q": 0.0, "a": -0.12, "n": 0.0}
 for k, t in T0.items():
@@ -43,6 +43,8 @@ for i in range(0, N, 64):
     tg = act[i]; y += (tg - y) * min(1, 64 / (int(0.06 * SR) if tg > y else int(0.35 * SR))); sm[i:i + 64] = y
 m *= (1 - 0.7 * sm)[:, None]; mus += m
 M.place(sfx, M.load(os.path.join(ROOT, "sounds/ep6/end_logo.wav")), CLIP_AT, 0.6)
+M.place(vo, M.load(os.path.join(ROOT, "sounds/ep6/n2.wav")), CTA_AT, 1.0)  # «جرّب الكنترول.. مجاناً!» (the narrator)
+M.place(sfx, M.make("ding"), CTA_AT - 0.05, 0.35)
 mix = np.tanh((vo + mus + sfx) * 0.9) / 0.9
 M.save(os.path.join(ROOT, "out/mix8_raw.wav"), mix)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(ROOT, "out/mix8_raw.wav"), "-af", "loudnorm=I=-14:TP=-1.0:LRA=9", "-ar", str(SR), os.path.join(ROOT, "out/mix8.wav")], check=True)

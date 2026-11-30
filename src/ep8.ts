@@ -14,19 +14,37 @@ import VO from "./vo8.json";
 // =====================================================================================================
 // TIMELINE (s)
 // =====================================================================================================
-export const T0: Record<string, number> = { o1: 5.0, ai: 8.85, q1: 14.0, q2: 20.0, q3: 26.3, a1: 33.9, o2: 36.6, n1: 40.6 };
-export const CLIP_AT = 40.4;
-export const TOTAL = CLIP_AT + 106 / 30;
+// v3: tighter (Q2 condensed), hook text, call to action after the logo. Times follow the recorded lines.
+const VD = (VO as Record<string, { dur: number }>);
+export const T0: Record<string, number> = { o1: 4.4 };
+T0.ai = T0.o1 + VD.o1.dur + 0.6;
+const FREEZE = T0.o1 + VD.o1.dur + 0.1, CONV = T0.ai + VD.ai.dur - 0.05;
+const POV0 = CONV + 1.85;
+T0.q1 = POV0 + 0.45;
+const Q1SENT = T0.q1 + VD.q1.dur + 0.05, Q1HOLO = Q1SENT + 0.35, Q1ANS = Q1HOLO + 1.65;
+T0.q2 = Q1ANS + 1.15;
+const Q2SENT = T0.q2 + VD.q2.dur + 0.05, Q2HOLO = Q2SENT + 0.3, Q2ANS = Q2HOLO + 1.0;
+T0.q3 = Q2ANS + 0.95;
+const Q3SENT = T0.q3 + VD.q3.dur + 0.05, Q3HOLO = Q3SENT + 0.3, Q3ANS = Q3HOLO + 1.9;
+const OFFICE = Q3ANS + 1.2;
+T0.a1 = OFFICE + 0.75;
+T0.o2 = T0.a1 + VD.a1.dur + 0.3;
+export const CLIP_AT = T0.o2 + 2.23 + 1.05;
+T0.n1 = CLIP_AT + 0.2;
+/** after the logo clip: its last frame holds while the narrator says «جرّب الكنترول.. مجاناً!» */
+export const CTA_AT = CLIP_AT + 106 / 30 + 0.1;
+export const TOTAL = CTA_AT + 2.2;
 const B = {
-  ECU: 0, LOW: 0.9, TOP: 2.2, DUTCH: 3.4, EYES: 4.3,
-  FREEZE: 8.1, CONV: 11.4, ORB: 12.3, PUSH: 12.7, POV0: 13.7,
-  Q1: 14.0, Q1POV: 15.1, Q1SENT: 16.3, Q1HOLO: 16.8, Q1ANS: 18.8,
-  Q2: 20.0, Q2POV: 21.1, Q2SENT: 22.55, Q2HOLO: 23.0, Q2ANS: 25.0,
-  Q3: 26.3, Q3POV: 27.4, Q3SENT: 29.65, Q3HOLO: 30.05, Q3ANS: 31.95,
-  OFFICE: 33.0, SAL: 34.05, SIP: 36.3, ASKED: 38.83, REACT: 39.4, WIDE: 99,
+  ECU: 0, LOW: 0.8, TOP: 1.9, DUTCH: 2.9, EYES: 3.7,
+  FREEZE, CONV, ORB: CONV + 0.8, PUSH: CONV + 1.1, POV0,
+  Q1: T0.q1, Q1POV: T0.q1 + 1.0, Q1SENT, Q1HOLO, Q1ANS,
+  Q2: T0.q2, Q2POV: T0.q2, Q2SENT, Q2HOLO, Q2ANS,
+  Q3: T0.q3, Q3POV: T0.q3 + 1.0, Q3SENT, Q3HOLO, Q3ANS,
+  OFFICE, SAL: T0.a1 - 0.05, SIP: T0.o2 - 0.25, ASKED: T0.o2 + 2.23, REACT: T0.o2 + 2.8, WIDE: 99,
 };
-/** each hologram: analysis for ANALYZE s, then the big result card */
-const ANALYZE = 0.95;
+/** each hologram: [start, analysis seconds, end]; question 2 goes straight to its result card */
+const HOLO: [number, number, number][] = [[Q1HOLO, 0.75, Q1ANS], [Q2HOLO, 0, Q2ANS], [Q3HOLO, 0.6, Q3ANS]];
+const ANALYZE = 0;
 const LINES: { id: string; who: string; text: string }[] = [
   { id: "o1", who: "أبو راشد", text: "يا جماعة! | أنا صاحب مزاد، مب كمبيوتر!" },
   { id: "ai", who: "مساعد الكنترول", text: "ومن قال إنك لازم تحسب | كل شي بروحك؟" },
@@ -193,7 +211,7 @@ async function main() {
   const mkcs = Array.from(document.querySelectorAll<HTMLCanvasElement>(".mkc"));
   const pfx = ($("pfx") as HTMLCanvasElement).getContext("2d")!;
   const pose = (who: Who, o: GulfOpts) => (p: any) => drawGulf(p, who, o);
-  const sentAt = [B.Q1SENT, B.Q2SENT, B.Q3SENT], ansAt = [B.Q1ANS, B.Q2ANS, B.Q3ANS], qAt = [B.Q1, B.Q2, B.Q3], holoAt = [B.Q1HOLO, B.Q2HOLO, B.Q3HOLO];
+  const sentAt = [B.Q1SENT, B.Q2SENT, B.Q3SENT], ansAt = [B.Q1ANS, B.Q2ANS, B.Q3ANS], qAt = [B.Q1, B.Q2, B.Q3], holoAt = HOLO.map((h) => h[0]);
 
   (window as any).renderAt = (t: number) => {
     const cam = camAt(t), k = kickAt(t);
@@ -273,7 +291,7 @@ async function main() {
 
     // ---- overlays ----
     const ch = chunks.find((c) => t >= c.t0 - 0.05 && t < c.t1 + 0.15);
-    const holoK = holoAt.reduce((m, h) => Math.max(m, P(t, h, h + 0.25) * (1 - P(t, h + 1.85, h + 2.0))), 0);
+    const holoK = HOLO.reduce((m, [h, , e2]) => Math.max(m, P(t, h, h + 0.2) * (1 - P(t, e2 - 0.12, e2))), 0);
     if (ch && t < CLIP_AT) {
       capEl.style.opacity = "1"; capTxt.textContent = ch.s; capWho.textContent = ch.who; capWho.style.display = ch.who ? "inline-block" : "none";
       capWho.style.background = ch.id === "ai" ? "#14b8a6" : ch.id[0] === "a" ? "#c2410c" : "#0f766e";
@@ -284,7 +302,7 @@ async function main() {
     const por = $("portal"), pk = P(t, B.POV0 - 0.3, B.POV0); por.style.opacity = String(pk > 0 ? 1 - P(t, B.POV0, B.POV0 + 0.35) : 0); por.style.clipPath = `circle(${pk * 120}% at 50% 45%)`;
     $("digital").style.opacity = String(dg * (pov || holoK > 0 ? 0 : 1) * (0.55 + 0.1 * Math.sin(t * 2)));
     const sc = $("scan"); const sk = P(t, B.FREEZE, B.FREEZE + 0.7); sc.style.opacity = String(sk > 0 && sk < 1 ? 1 : 0); sc.style.top = `${lerp(-220, 1920, sk)}px`;
-    $("flash").style.opacity = String(Math.max(0, 0.7 * (1 - Math.abs(t - B.FREEZE) / 0.12), 0.3 * (1 - Math.abs(t - B.LOW) / 0.08), 0.3 * (1 - Math.abs(t - B.TOP) / 0.08), 0.3 * (1 - Math.abs(t - B.DUTCH) / 0.08), 0.3 * (1 - Math.abs(t - B.EYES) / 0.08), ...holoAt.map((h) => 0.35 * (1 - Math.abs(t - h) / 0.12)), ...holoAt.map((h) => 0.4 * (1 - Math.abs(t - h - ANALYZE) / 0.1))));
+    $("flash").style.opacity = String(Math.max(0, 0.7 * (1 - Math.abs(t - B.FREEZE) / 0.12), 0.3 * (1 - Math.abs(t - B.LOW) / 0.08), 0.3 * (1 - Math.abs(t - B.TOP) / 0.08), 0.3 * (1 - Math.abs(t - B.DUTCH) / 0.08), 0.3 * (1 - Math.abs(t - B.EYES) / 0.08), ...holoAt.map((h) => 0.35 * (1 - Math.abs(t - h) / 0.12)), ...HOLO.map(([h, an]) => 0.4 * (1 - Math.abs(t - h - an) / 0.1))));
     // the answer lifts out of the panel, large
     const ai = ansAt.findIndex((a, i) => t >= a && t < (i < 2 ? qAt[i + 1] : B.OFFICE)), ansEl = $("ans");
     if (ai >= 0) {
@@ -293,6 +311,9 @@ async function main() {
       ansEl.style.transform = `translate(-50%,-50%) translateY(${(1 - k2) * 380}px) scale(${lerp(0.55, 1, k2)})`; $("dimpov").style.opacity = String(0.55 * k2 * (1 - out));
       const amk = ($("ansmk") as HTMLCanvasElement).getContext("2d")!; amk.clearRect(0, 0, 120, 120); aiMark(amk, 60, 60, 60, t);
     } else { ansEl.style.opacity = "0"; $("dimpov").style.opacity = "0"; }
+    // the hook (sound off): «ضايع بين الأرقام؟»
+    const hk = $("hook"), hk1 = eo(P(t, 0.05, 0.22)) * (1 - P(t, B.EYES - 0.15, B.EYES)); hk.style.opacity = String(hk1);
+    hk.style.transform = `translate(-50%,0) scale(${lerp(1.6, 1, eo(P(t, 0.05, 0.22)))}) rotate(${-3 + 1.2 * Math.sin(t * 14) * (t > 1.9 ? 1 : 0.3)}deg)`;
     // the question chip (what he asked, while he speaks)
     const qEl = $("q"), qi = qAt.findIndex((q, i) => t >= q && t < sentAt[i] + 0.3);
     if (qi >= 0) { qEl.textContent = "🎙 " + QA[qi].q; const qk = eo(P(t, qAt[qi] + 0.1, qAt[qi] + 0.35)) * (1 - P(t, sentAt[qi], sentAt[qi] + 0.3)); qEl.style.opacity = String(pov ? 0 : qk); qEl.style.transform = `translate(-50%,0) scale(${lerp(0.85, 1, qk)})`; }
@@ -300,7 +321,7 @@ async function main() {
     // ---- the holograms: one distinct analysis per question ----
     const holo = $("holo"); holo.style.opacity = String(holoK);
     if (holoK > 0) {
-      const hi = holoAt.findIndex((h) => t >= h - 0.05 && t < h + 2.05), u = t - holoAt[hi];
+      const hi = HOLO.findIndex(([h, , e2]) => t >= h - 0.05 && t < e2 + 0.05), u = t - holoAt[hi], AN = HOLO[hi][1];
       mkcs.forEach((c) => { const g = c.getContext("2d")!; g.clearRect(0, 0, 192, 192); aiMark(g, 96, 96, 96, t, u < 0.9); });
       // particles streaming toward the centre
       pfx.clearRect(0, 0, 1080, 1920);
@@ -309,12 +330,12 @@ async function main() {
         const x = 540 + Math.cos(a) * r * 0.6, y = 900 + Math.sin(a) * r;
         pfx.fillStyle = `rgba(94,234,212,${0.15 + 0.6 * ph})`; pfx.beginPath(); pfx.arc(x, y, 2 + 3 * ph, 0, 7); pfx.fill();
       }
-      const res = eo(P(u, ANALYZE, ANALYZE + 0.3));
+      const res = eo(P(u, AN, AN + 0.3));
       ["h1", "h2", "h3"].forEach((id, j) => { const el = $(id); el.style.opacity = String(j === hi ? 1 - res : 0); el.style.transform = `translateY(${(1 - eo(P(u, 0, 0.3))) * 60}px) scale(${1 - 0.15 * res})`; el.style.filter = `blur(${res * 8}px)`; });
-      ["r1", "r2", "r3"].forEach((id, j) => { const el = $(id); el.style.opacity = String(j === hi ? res : 0); el.style.transform = `translate(-50%,-50%) scale(${lerp(0.7, 1, res) + 0.03 * Math.max(0, u - ANALYZE - 0.3)})`; });
-      if (hi === 2) { const m1 = eo(P(u, ANALYZE, ANALYZE + 0.3)), m2 = eo(P(u, ANALYZE + 0.45, ANALYZE + 0.75));
+      ["r1", "r2", "r3"].forEach((id, j) => { const el = $(id); el.style.opacity = String(j === hi ? res : 0); el.style.transform = `translate(-50%,-50%) scale(${lerp(0.7, 1, res) + 0.03 * Math.max(0, u - AN - 0.3)})`; });
+      if (hi === 2) { const m1 = eo(P(u, AN, AN + 0.3)), m2 = eo(P(u, AN + 0.45, AN + 0.75));
         $("m1").style.opacity = String(m1); $("m1").style.transform = `translateX(${(1 - m1) * 200}px)`; $("m2").style.opacity = String(m2); $("m2").style.transform = `translateX(${(1 - m2) * -200}px)`;
-        $("mv1").textContent = String(Math.round(48 * eo(P(u, ANALYZE, ANALYZE + 0.4)))); $("mv2").textContent = Math.round(9850 * eo(P(u, ANALYZE + 0.45, ANALYZE + 0.9))).toLocaleString("en-US"); }
+        $("mv1").textContent = String(Math.round(48 * eo(P(u, AN, AN + 0.4)))); $("mv2").textContent = Math.round(9850 * eo(P(u, AN + 0.45, AN + 0.9))).toLocaleString("en-US"); }
       if (hi === 0) document.querySelectorAll<HTMLElement>("#h1 .brow").forEach((r, i) => {
         const kk = eo(P(u, 0.05 + i * 0.07, 0.3 + i * 0.07)); r.style.opacity = String(kk); r.style.transform = `translateX(${(1 - kk) * -80}px) scale(${i === 0 ? 1 + 0.04 * eo(P(u, 0.7, 0.85)) : 1})`;
         const bar = r.querySelector<HTMLElement>(".bb i")!; bar.style.width = `${+bar.dataset.w! * eo(P(u, 0.2 + i * 0.05, 0.75 + i * 0.05))}%`;
@@ -332,7 +353,7 @@ async function main() {
       }
     }
   };
-  (window as any).TOTAL = TOTAL; (window as any).CLIP_AT = CLIP_AT; (window as any).T0 = T0; (window as any).B = B;
+  (window as any).TOTAL = TOTAL; (window as any).CLIP_AT = CLIP_AT; (window as any).CTA_AT = CTA_AT; (window as any).T0 = T0; (window as any).B = B;
   (window as any).ready = true;
 }
 main();
