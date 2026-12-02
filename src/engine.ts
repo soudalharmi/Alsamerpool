@@ -61,9 +61,20 @@ export class Card {
     this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.012; this.shadow.layers.set(NOINK);
     scene.add(this.mesh, this.shadow);
   }
+  /** optional rim light (episode 9): a thin warm edge on the lamp side, made from the drawing's own silhouette */
+  rim: { col: string; dx: number; dy: number } | null = null;
+  private tmp: HTMLCanvasElement | null = null;
   draw(fn: (p: Pen) => void) {
-    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.c.width, this.c.height); g.setTransform(this.k, 0, 0, this.k, 0, 0);
-    fn(new Pen(g)); this.tex.needsUpdate = true;
+    const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.c.width, this.c.height);
+    if (!this.rim) { g.setTransform(this.k, 0, 0, this.k, 0, 0); fn(new Pen(g)); this.tex.needsUpdate = true; return; }
+    if (!this.tmp) { this.tmp = document.createElement("canvas"); this.tmp.width = this.c.width; this.tmp.height = this.c.height; }
+    const tg = this.tmp.getContext("2d")!; tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = "source-over"; tg.clearRect(0, 0, this.tmp.width, this.tmp.height);
+    tg.setTransform(this.k, 0, 0, this.k, 0, 0); fn(new Pen(tg)); tg.setTransform(1, 0, 0, 1, 0, 0);
+    // silhouette in the rim colour, offset toward the light, under the drawing
+    g.drawImage(this.tmp, this.rim.dx * this.k, this.rim.dy * this.k);
+    g.globalCompositeOperation = "source-in"; g.fillStyle = this.rim.col; g.fillRect(0, 0, this.c.width, this.c.height);
+    g.globalCompositeOperation = "source-over"; g.drawImage(this.tmp, 0, 0);
+    this.tex.needsUpdate = true;
   }
   place(x: number, y: number, z: number, cam: THREE.Camera, visible = true, yawOff = 0) {
     this.mesh.visible = this.shadow.visible = visible;

@@ -396,6 +396,9 @@ export const aiMark = (g: G, cx: number, cy: number, r: number, t: number, think
 };
 export type Msg8 = { role: "user" | "ai"; text: string; k?: number };
 /** wrap RTL text with **bold** runs into lines within width w; returns drawn height */
+/** episode 9: highlight behind bold runs in the answer (0..1) */
+export let HL8 = 0;
+export const setHL8 = (v: number) => { HL8 = v; };
 const richText = (g: G, s: string, xr: number, y: number, w: number, px: number, col: string, lh = 1.6, k = 1) => {
   const words = s.split(" "); const lines: { t: string; b: boolean }[][] = [[]]; let lw = 0, bold = false;
   const shown = Math.round(words.length * Math.max(0, Math.min(1, k)));
@@ -406,7 +409,7 @@ const richText = (g: G, s: string, xr: number, y: number, w: number, px: number,
     if (lw + ww > w && lines[lines.length - 1].length) { lines.push([]); lw = 0; }
     segs.forEach((sg, i) => lines[lines.length - 1].push({ t: sg.t + (i === segs.length - 1 ? " " : ""), b: sg.b })); lw += ww;
   });
-  lines.forEach((ln, i) => { let x = xr; ln.forEach((sg) => { g.font = FONT(sg.b ? 700 : 400, px); g.fillStyle = sg.b ? INK : col; g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(sg.t, x, y + i * px * lh); x -= g.measureText(sg.t).width; }); });
+  lines.forEach((ln, i) => { let x = xr; ln.forEach((sg) => { g.font = FONT(sg.b ? 700 : 400, px); if (sg.b && HL8 > 0) { const w = g.measureText(sg.t.trimEnd()).width; g.fillStyle = `rgba(252,211,77,${0.45 * HL8})`; g.beginPath(); g.roundRect(x - w - 4, y + i * px * lh - px * 0.62, w + 8, px * 1.24, 6); g.fill(); } g.fillStyle = sg.b ? INK : col; g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(sg.t, x, y + i * px * lh); x -= g.measureText(sg.t).width; }); });
   return lines.length * px * lh;
 };
 export const drawAssist8 = (g: G, k: { msgs: Msg8[]; status: string | null; rec: number; t: number; open: number }) => {
@@ -440,7 +443,7 @@ export const drawAssist8 = (g: G, k: { msgs: Msg8[]; status: string | null; rec:
   const items: { h: number; draw: (y: number) => void }[] = [];
   k.msgs.forEach((m) => {
     if (m.role === "user") {
-      g.font = FONT(400, 19); const tw = Math.min(360, g.measureText(m.text).width + 34), lines = Math.ceil((g.measureText(m.text).width + 34) / 360), h = 24 + lines * 30;
+      g.font = FONT(400, 19); const tw = Math.min(360, g.measureText(m.text).width + 34), h = 24 + richText(g, m.text, -9999, 0, 330, 19, "#ffffff", 1.55) - 19 * 1.55 + 30;
       items.push({ h, draw: (yy) => { rr(g, X0 + 16, yy, tw, h, 20, TEAL); richText(g, m.text, X0 + 16 + tw - 17, yy + 12 + 15, 330, 19, "#ffffff", 1.55); } });
     } else {
       const hh = richText(g, m.text, -9999, 0, 380, 19, INK, 1.75) + 24;
