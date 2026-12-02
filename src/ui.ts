@@ -398,6 +398,8 @@ export type Msg8 = { role: "user" | "ai"; text: string; k?: number };
 /** wrap RTL text with **bold** runs into lines within width w; returns drawn height */
 /** episode 9: highlight behind bold runs in the answer (0..1) */
 export let HL8 = 0;
+/** episode 9 v3: the app's dark mode (المظهر → داكن: background #000, surface #1c1c1e, text #f5f5f7, muted #98989f, border #38383a) */
+let DK = false;
 export const setHL8 = (v: number) => { HL8 = v; };
 const richText = (g: G, s: string, xr: number, y: number, w: number, px: number, col: string, lh = 1.6, k = 1) => {
   const words = s.split(" "); const lines: { t: string; b: boolean }[][] = [[]]; let lw = 0, bold = false;
@@ -409,36 +411,37 @@ const richText = (g: G, s: string, xr: number, y: number, w: number, px: number,
     if (lw + ww > w && lines[lines.length - 1].length) { lines.push([]); lw = 0; }
     segs.forEach((sg, i) => lines[lines.length - 1].push({ t: sg.t + (i === segs.length - 1 ? " " : ""), b: sg.b })); lw += ww;
   });
-  lines.forEach((ln, i) => { let x = xr; ln.forEach((sg) => { g.font = FONT(sg.b ? 700 : 400, px); if (sg.b && HL8 > 0) { const w = g.measureText(sg.t.trimEnd()).width; g.fillStyle = `rgba(252,211,77,${0.45 * HL8})`; g.beginPath(); g.roundRect(x - w - 4, y + i * px * lh - px * 0.62, w + 8, px * 1.24, 6); g.fill(); } g.fillStyle = sg.b ? INK : col; g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(sg.t, x, y + i * px * lh); x -= g.measureText(sg.t).width; }); });
+  lines.forEach((ln, i) => { let x = xr; ln.forEach((sg) => { g.font = FONT(sg.b ? 700 : 400, px); if (sg.b && HL8 > 0) { const w = g.measureText(sg.t.trimEnd()).width; g.fillStyle = `rgba(252,211,77,${0.45 * HL8})`; g.beginPath(); g.roundRect(x - w - 4, y + i * px * lh - px * 0.62, w + 8, px * 1.24, 6); g.fill(); } g.fillStyle = sg.b ? (DK ? "#f5f5f7" : INK) : col; g.direction = "rtl"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(sg.t, x, y + i * px * lh); x -= g.measureText(sg.t).width; }); });
   return lines.length * px * lh;
 };
-export const drawAssist8 = (g: G, k: { msgs: Msg8[]; status: string | null; rec: number; t: number; open: number }) => {
+export const drawAssist8 = (g: G, k: { msgs: Msg8[]; status: string | null; rec: number; t: number; open: number; dark?: boolean }) => {
+  DK = !!k.dark; const pBG = DK ? "#000000" : BG, pCARD = DK ? "#1c1c1e" : CARD, pINK = DK ? "#f5f5f7" : INK, pMUT = DK ? "#98989f" : MUT, pLINE = DK ? "#38383a" : LINE;
   // the page behind: the dashboard, dimmed
   shell(g, "لوحة التحكم");
   tr(g, "لوحة التحكم", 1200, 140, 56, INK, 700);
   for (let i = 0; i < 6; i++) rr(g, 40 + (i % 3) * 395, 200 + Math.floor(i / 3) * 260, 375, 230, 26, CARD);
-  g.fillStyle = `rgba(0,0,0,${0.25 * k.open})`; g.fillRect(0, 0, 1600, 1000);
+  g.fillStyle = `rgba(0,0,0,${DK ? 0.82 : 0.25 * k.open})`; g.fillRect(0, 0, 1600, 1000);
   if (k.open <= 0) return;
   const X0 = 16 - (1 - k.open) * 560, Wd = 500, Y0 = 16, Hd = 968;
-  g.save(); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 40; rr(g, X0, Y0, Wd, Hd, 34, BG); g.restore();
+  g.save(); g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 40; rr(g, X0, Y0, Wd, Hd, 34, pBG); g.restore();
   g.save(); g.beginPath(); g.roundRect(X0, Y0, Wd, Hd, 34); g.clip();
   // header
-  g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(X0, Y0, Wd, 84); g.fillStyle = LINE; g.fillRect(X0, Y0 + 84, Wd, 2);
+  g.fillStyle = DK ? "rgba(28,28,30,.92)" : "rgba(255,255,255,.92)"; g.fillRect(X0, Y0, Wd, 84); g.fillStyle = pLINE; g.fillRect(X0, Y0 + 84, Wd, 2);
   aiMark(g, X0 + Wd - 42, Y0 + 42, 22, k.t, !!k.status);
-  tr(g, "مساعد الكنترول", X0 + Wd - 76, Y0 + 30, 21, INK, 700); tr(g, "يعرض الأرقام، يرشدك، وينفّذ بعد تأكيدك", X0 + Wd - 76, Y0 + 58, 15, MUT);
+  tr(g, "مساعد الكنترول", X0 + Wd - 76, Y0 + 30, 21, pINK, 700); tr(g, "يعرض الأرقام، يرشدك، وينفّذ بعد تأكيدك", X0 + Wd - 76, Y0 + 58, 15, pMUT);
   for (const [i, s] of ["×", "+", "⟲"].entries()) tc(g, s, X0 + 30 + i * 40, Y0 + 44, 24, TEAL, 700);
   // messages, newest at the bottom
   const bottom = Y0 + Hd - 92; let y = bottom - 14;
   if (!k.msgs.length && !k.status) { // the real empty state: mark, «كيف أقدر أساعدك؟», suggestion chips
     aiMark(g, X0 + Wd / 2, Y0 + 250, 52, k.t);
-    tc(g, "كيف أقدر أساعدك؟", X0 + Wd / 2, Y0 + 345, 22, INK, 700);
-    tc(g, "اسأل عن المبيعات والفواتير والأرصدة، أو اطلب تسجيل دفعة.", X0 + Wd / 2, Y0 + 385, 15, MUT);
+    tc(g, "كيف أقدر أساعدك؟", X0 + Wd / 2, Y0 + 345, 22, pINK, 700);
+    tc(g, "اسأل عن المبيعات والفواتير والأرصدة، أو اطلب تسجيل دفعة.", X0 + Wd / 2, Y0 + 385, 15, pMUT);
     const S = ["كم مبيعات اليوم؟", "أفضل ٥ مشترين هذا الشهر", "أي المسابيح صار لها أطول مدة عندنا؟", "سجّل مصروف ١٠ تغليف", "من المشترين المتأخرين في الدفع؟", "كم أدين للملاك الآن؟"];
     let cy = Y0 + 440; let row: string[] = []; const rows: string[][] = [];
     g.font = FONT(400, 15); let rw = 0;
     S.forEach((c) => { const w = g.measureText(c).width + 34; if (rw + w > Wd - 40 && row.length) { rows.push(row); row = []; rw = 0; } row.push(c); rw += w + 10; }); rows.push(row);
     rows.forEach((r) => { g.font = FONT(400, 15); const tw = r.reduce((a2, c) => a2 + g.measureText(c).width + 44, -10); let x = X0 + Wd / 2 + tw / 2;
-      r.forEach((c) => { g.font = FONT(400, 15); const w = g.measureText(c).width + 34; rr(g, x - w, cy - 18, w, 36, 18, CARD); tc(g, c, x - w / 2, cy, 15, INK); x -= w + 10; }); cy += 48; });
+      r.forEach((c) => { g.font = FONT(400, 15); const w = g.measureText(c).width + 34; rr(g, x - w, cy - 18, w, 36, 18, pCARD); tc(g, c, x - w / 2, cy, 15, pINK); x -= w + 10; }); cy += 48; });
   }
   const items: { h: number; draw: (y: number) => void }[] = [];
   k.msgs.forEach((m) => {
@@ -447,13 +450,13 @@ export const drawAssist8 = (g: G, k: { msgs: Msg8[]; status: string | null; rec:
       items.push({ h, draw: (yy) => { rr(g, X0 + 16, yy, tw, h, 20, TEAL); richText(g, m.text, X0 + 16 + tw - 17, yy + 12 + 15, 330, 19, "#ffffff", 1.55); } });
     } else {
       const hh = richText(g, m.text, -9999, 0, 380, 19, INK, 1.75) + 24;
-      items.push({ h: hh, draw: (yy) => { rr(g, X0 + Wd - 16 - 420, yy, 420, hh, 20, CARD); richText(g, m.text, X0 + Wd - 34, yy + 12 + 17, 380, 19, "#3a3a3c", 1.75, m.k ?? 1); } });
+      items.push({ h: hh, draw: (yy) => { rr(g, X0 + Wd - 16 - 420, yy, 420, hh, 20, pCARD); richText(g, m.text, X0 + Wd - 34, yy + 12 + 17, 380, 19, DK ? "#d1d1d6" : "#3a3a3c", 1.75, m.k ?? 1); } });
     }
   });
-  if (k.status) items.push({ h: 34, draw: (yy) => { aiMark(g, X0 + Wd - 30, yy + 16, 13, k.t, true); tr(g, k.status!, X0 + Wd - 52, yy + 17, 17, MUT); } });
+  if (k.status) items.push({ h: 34, draw: (yy) => { aiMark(g, X0 + Wd - 30, yy + 16, 13, k.t, true); tr(g, k.status!, X0 + Wd - 52, yy + 17, 17, pMUT); } });
   for (let i = items.length - 1; i >= 0; i--) { y -= items[i].h; items[i].draw(y); y -= 14; }
   // composer
-  g.fillStyle = CARD; g.fillRect(X0, bottom, Wd, 92); g.fillStyle = LINE; g.fillRect(X0, bottom, Wd, 2);
+  g.fillStyle = pCARD; g.fillRect(X0, bottom, Wd, 92); g.fillStyle = pLINE; g.fillRect(X0, bottom, Wd, 2);
   if (k.rec > 0) {
     rr(g, X0 + 64, bottom + 20, 300, 50, 22, "rgba(215,0,21,.1)");
     g.fillStyle = `rgba(215,0,21,${0.6 + 0.4 * Math.sin(k.t * 8)})`; g.beginPath(); g.arc(X0 + 346, bottom + 45, 6, 0, 7); g.fill();
@@ -463,7 +466,7 @@ export const drawAssist8 = (g: G, k: { msgs: Msg8[]; status: string | null; rec:
     tc(g, "×", X0 + 36, bottom + 45, 26, MUT);
   } else {
     tc(g, "📎", X0 + Wd - 34, bottom + 46, 22, TEAL);
-    rr(g, X0 + 64, bottom + 20, Wd - 124, 50, 22, "rgba(0,0,0,.045)"); tr(g, "اكتب أو تكلّم…", X0 + Wd - 70, bottom + 46, 17, "#8e8e93");
+    rr(g, X0 + 64, bottom + 20, Wd - 124, 50, 22, DK ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.045)"); tr(g, "اكتب أو تكلّم…", X0 + Wd - 70, bottom + 46, 17, "#8e8e93");
     g.fillStyle = TEAL; g.beginPath(); g.arc(X0 + 38, bottom + 45, 21, 0, 7); g.fill();
     g.fillStyle = "#fff"; rr(g, X0 + 33, bottom + 32, 10, 18, 5, "#fff"); g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(X0 + 38, bottom + 44, 9, 0.2, Math.PI - 0.2); g.stroke(); g.fillRect(X0 + 37, bottom + 53, 2, 5);
   }

@@ -15,26 +15,31 @@ const VD = VO as Record<string, { dur: number; env: number[] }>;
 // =====================================================================================================
 // TIMELINE (s) — derived from the recorded lines
 // =====================================================================================================
-export const T0: Record<string, number> = { o1: 1.7 };
+export const T0: Record<string, number> = { o1: 0.3 };
 const CASE1 = T0.o1 + VD.o1.dur + 0.2; T0.c1 = CASE1 + 0.15;
 const LENS = T0.c1 + 2.0;
 const CASE2 = T0.c1 + VD.c1.dur + 0.3; T0.c2 = CASE2 + 0.15;
 const CASE3 = T0.c2 + VD.c2.dur + 0.3; T0.c3 = CASE3 + 0.15;
 const POINT = T0.c3 + VD.c3.dur + 0.1;        // Salloum points to the laptop (no line)
-const AI = POINT + 1.3;
-// each interaction: question held (1.5), processing (0.8), answer revealed (0.6) and held (2.2), his face (0.6)
-const I_Q = 1.5, I_PROC = 0.8, I_REV = 0.6, I_HOLD = 2.2, I_FACE = 0.45, I_LEN = I_Q + I_PROC + I_REV + I_HOLD + I_FACE;
-const SEQ = [AI + 0.7, AI + 0.7 + I_LEN, AI + 0.7 + 2 * I_LEN];
-const CLOSED = SEQ[2] + I_LEN - I_FACE;
-const WIDE6 = CLOSED + 1.5;
-T0.s2 = WIDE6 + 0.3;
-T0.o2 = T0.s2 + VD.s2.dur + 0.3;
+const AI = POINT + 0.9;
+// v3: each interaction = question held (the first one longer, so the method is learnt), processing, then the answer
+// revealed while the assistant reads it (Ahmed), held a moment after; his face between interactions
+const IQ = [1.3, 1.0, 1.0], IP = [0.6, 0.5, 0.5], I_REV = 0.5, I_FACE = 0;
+const ANS = [0, 1, 2].map((i) => IQ[i] + IP[i]);
+const REACT = [0, 1, 2].map((i) => ANS[i] + VD["v" + (i + 1)].dur + 0.25);
+const ILEN = [0, 1, 2].map((i) => REACT[i] + (i < 2 ? I_FACE : 0));
+const SEQ = [AI + 0.55]; SEQ.push(SEQ[0] + ILEN[0]); SEQ.push(SEQ[1] + ILEN[1]);
+SEQ.forEach((s, i) => { T0["v" + (i + 1)] = s + ANS[i] + 0.05; });
+const CLOSED = SEQ[2] + ILEN[2];
+const WIDE6 = CLOSED + 1.25;
+T0.s2 = WIDE6 + 0.15;
+T0.o2 = T0.s2 + VD.s2.dur + 0.2;
 const ASKED = T0.o2 + 2.23;
-export const CLIP_AT = ASKED + 1.1;
+export const CLIP_AT = ASKED + 0.95;
 T0.n1 = CLIP_AT + 0.2;
 /** the logo clip's last frame (logo + slogan) holds so the slogan can be read */
-export const CTA_AT = CLIP_AT + 106 / 30;
-export const TOTAL = CTA_AT + 1.0;
+export const CTA_AT = CLIP_AT + 106 / 30 + 0.1;
+export const TOTAL = CTA_AT + 1.9;
 const B = {
   CU: T0.o1 - 0.05, CASE1, LENS, CASE2, EX2: T0.c2 + 1.4, CASE3, OVER: T0.c3 + 1.8, POINT, AI,
   SEQ0: SEQ[0], SEQ1: SEQ[1], SEQ2: SEQ[2], CLOSED, WIDE6, SAL2: T0.s2 - 0.05, SIP: T0.o2 - 0.25, ASKED, REACT: ASKED + 0.55,
@@ -53,7 +58,7 @@ const QA = [
   { q: "منو المشترين المتأخرين في الدفع؟", status: "أراجع المشترين…", a: "عندك **3 مشترين** عليهم فواتير غير مدفوعة، الأكبر أولاً: **مشتري ٤** 2,300 د.إ (متأخرة)، **مشتري ٢** 1,150 د.إ (متأخرة)، مشتري ٥ 600 د.إ." },
   { q: "كم عدد القطع اللي بعناها هالشهر وكم أرباحنا؟", status: "أحسب المبيعات…", a: "هالشهر بعنا **48 قطعة**، وصافي الربح **9,850 د.إ**." },
 ];
-const S_ANS = I_Q + I_PROC, S_REACT = I_Q + I_PROC + I_REV + I_HOLD;
+
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const P = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
@@ -145,8 +150,8 @@ async function main() {
     // 5 — the assistant: each question held on screen, the processing line, the answer held; then his face
     ...SEQ.flatMap((s, i) => [
       { t: s, cut: true, pos: rChat.pos, look: rChat.look, fov: 34, cInf: 0, creep: 0.003 },
-      { t: s + S_ANS - 0.05, dur: 0.5, pos: rChat2.pos, look: rChat2.look, fov: 34, cInf: 0, creep: 0.003 },
-      ...(i < 2 ? [{ t: s + S_REACT, cut: true, pos: [V(0.95, 1.45, -0.55), V(0.2, 1.42, -0.6)][i], look: V(0.55, 1.36, -2.15), fov: 40, cInf: 11, creep: 0.04 }] : []),
+      { t: s + ANS[i] - 0.05, dur: 0.5, pos: rChat2.pos, look: rChat2.look, fov: 34, cInf: 0, creep: 0.003 },
+      ...(i < 2 ? [{ t: s + REACT[i], cut: true, pos: [V(0.95, 1.45, -0.55), V(0.2, 1.42, -0.6)][i], look: V(0.55, 1.36, -2.15), fov: 40, cInf: 11, creep: 0.04 }] : []),
     ] as Key[]),
     // 6 — case closed: the stamps, the solved board (wide), Salloum's question, «ما عرفت… سألت!», his face
     { t: B.CLOSED, cut: true, pos: V(0.18, 1.85, -0.95), look: V(0.2, 0.83, -1.5), fov: 54, cInf: 4, creep: 0.04 },
@@ -177,18 +182,18 @@ async function main() {
     drawCaseBoard(x7.board.g, mode, mode === 1 ? P(t, B.CASE1 + 0.2, B.CASE2 - 0.3) : mode === 2 ? P(t, B.CASE2 + 0.3, B.EX2) : 1, misb); x7.board.tex.needsUpdate = true;
     x9.folders.forEach((f, i) => { drawFolder(f.g, i, P(t, B.CLOSED + 0.3 + i * 0.4, B.CLOSED + 0.42 + i * 0.4)); f.tex.needsUpdate = true; });
     // laptop: the assistant, one exchange at a time
-    const seq = SEQ.findIndex((s, i) => t >= s && t < s + (i < 2 ? I_LEN : I_LEN - I_FACE)), inSeq = seq >= 0 ? t - SEQ[seq] : -1;
+    const seq = SEQ.findIndex((s, i) => t >= s && t < s + ILEN[i]), inSeq = seq >= 0 ? t - SEQ[seq] : -1;
     const msgs: Msg8[] = []; let status: string | null = null;
     const cur = seq >= 0 ? seq : t >= SEQ[2] ? 2 : -1;
     if (cur >= 0) {
       const s0 = SEQ[cur], qa = QA[cur];
       msgs.push({ role: "user", text: qa.q });
-      if (t >= s0 + I_Q && t < s0 + S_ANS) status = qa.status;
-      if (t >= s0 + S_ANS) msgs.push({ role: "ai", text: qa.a, k: P(t, s0 + S_ANS, s0 + S_ANS + I_REV) });
-      setHL8(eo(P(t, s0 + S_ANS + I_REV, s0 + S_ANS + I_REV + 0.35)));
+      if (t >= s0 + IQ[cur] && t < s0 + ANS[cur]) status = qa.status;
+      if (t >= s0 + ANS[cur]) msgs.push({ role: "ai", text: qa.a, k: P(t, s0 + ANS[cur], s0 + ANS[cur] + I_REV) });
+      setHL8(eo(P(t, s0 + ANS[cur] + I_REV, s0 + ANS[cur] + I_REV + 0.35)));
     } else setHL8(0);
-    drawAssist8(LAP.g, { msgs, status, rec: 0, t, open: eo(P(t, B.AI + 0.45, B.AI + 0.8)) }); LAP.t.needsUpdate = true;
-    const pov = (t >= B.AI + 0.6 && t < B.SEQ0) || (seq >= 0 && inSeq < S_REACT);
+    drawAssist8(LAP.g, { msgs, status, rec: 0, t, open: eo(P(t, B.AI + 0.45, B.AI + 0.8)), dark: true }); LAP.t.needsUpdate = true;
+    const pov = (t >= B.AI + 0.6 && t < B.SEQ0) || (seq >= 0 && inSeq < REACT[seq]);
     // ---- the owner (أبو راشد), the detective ----
     {
       const tO = talking(["o1", "c1", "c2", "c3", "o2"], t);
@@ -200,7 +205,7 @@ async function main() {
       else if (t < B.POINT) { at = OD; o = { ...o, expr: "pained", L: { a: "facepalm", b: "hands_up", k: P(t, B.OVER + 0.9, B.OVER + 1.2) }, R: { a: "hip", b: "hands_up", k: P(t, B.OVER + 0.9, B.OVER + 1.2) }, facing: 0 }; show = t >= B.OVER; }
       else if (t < B.CLOSED) {
         at = OD; const lit = t >= B.POINT + 0.5;
-        o = { ...o, expr: t < B.AI ? (lit ? "smile" : "dazed") : seq === 0 ? "smile" : seq === 1 ? "grin" : "laugh", L: { a: "hip" }, R: { a: t < B.AI ? "hip" : "type", b: "fist", k: seq === 2 && inSeq >= S_REACT ? 1 : 0 }, facing: t < B.AI ? -1 : 1, look: t < B.AI ? -1 : 1, talk: 0 };
+        o = { ...o, expr: t < B.AI ? (lit ? "smile" : "dazed") : seq === 0 ? "smile" : seq === 1 ? "grin" : "laugh", L: { a: "hip" }, R: { a: t < B.AI ? "hip" : "type", b: "fist", k: seq === 2 && inSeq >= REACT[2] ? 1 : 0 }, facing: t < B.AI ? -1 : 1, look: t < B.AI ? -1 : 1, talk: 0 };
       } else {
         at = OD; y = -0.14; const sip = t > T0.o2 + 1.2 && t < B.ASKED - 0.1;
         o = { ...o, expr: t < T0.o2 ? "smile_closed" : sip ? "smile_closed" : t < B.ASKED ? "smile" : "grin", headTilt: t >= B.ASKED ? 6 : 0, L: { a: "hip" }, R: { a: sip ? "fist" : "phone" }, propR: "finjan", facing: -1, talk: sip ? 0 : tO };
@@ -234,7 +239,7 @@ async function main() {
     }
     if (t >= B.OVER && t < B.POINT) fxAt((p) => fxSweat(p), OD.x - 0.25, 1.62, OD.z + 0.2, 0.5);
     if (t >= B.POINT + 0.4 && t < B.AI + 0.6) fxAt((p) => fxSparkle(p, t * 3, "#fde68a"), SP.x, 1.25, SP.z + 0.05, 0.7);
-    if (seq >= 0 && inSeq >= S_REACT) fxAt((p) => fxSparkle(p, t * 3, "#fde68a"), OD.x, 1.05, OD.z + 0.1, 0.8);
+    if (seq >= 0 && inSeq >= REACT[seq]) fxAt((p) => fxSparkle(p, t * 3, "#fde68a"), OD.x, 1.05, OD.z + 0.1, 0.8);
     if (t >= B.ASKED && t < B.REACT) fxAt((p) => fxSparkle(p, t * 3, "#fde68a"), OD.x, 1.05, OD.z + 0.1, 0.9);
     if (t >= B.REACT && t < CLIP_AT) fxAt((p) => fxQuestion(p), S6.x + 0.28, 1.9, S6.z + 0.1, 0.4 * eo(P(t, B.REACT + 0.1, B.REACT + 0.25)));
     e.render();
@@ -245,9 +250,9 @@ async function main() {
       capEl.style.opacity = "1"; capTxt.textContent = ch.s; capWho.textContent = ch.who; capWho.style.display = "inline-block";
       capWho.style.background = ch.id[0] === "s" ? "#c2410c" : "#0f766e";
     } else capEl.style.opacity = "0";
-    const ttl = $("ttl"), tk = eo(P(t, 0.25, 0.9)) * (1 - P(t, T0.o1 - 0.35, T0.o1 - 0.05)); ttl.style.opacity = String(tk); ttl.style.letterSpacing = `${lerp(30, 6, eo(P(t, 0.25, 1.6)))}px`;
+    const ttl = $("ttl"), tk = eo(P(t, 0.05, 0.5)) * (1 - P(t, B.CASE1 - 0.4, B.CASE1 - 0.1)); ttl.style.opacity = String(tk); ttl.style.letterSpacing = `${lerp(30, 6, eo(P(t, 0.25, 1.6)))}px`;
     // the case stamp: at each case on the board, and again over its question on the screen
-    const ct = $("case"), cases: [number, number, string][] = [[B.CASE1, 1.3, "القضية ١"], [B.CASE2, 1.3, "القضية ٢"], [B.CASE3, 1.3, "القضية ٣"], [SEQ[0], S_REACT, "القضية ١"], [SEQ[1], S_REACT, "القضية ٢"], [SEQ[2], S_REACT, "القضية ٣"]];
+    const ct = $("case"), cases: [number, number, string][] = [[B.CASE1, 1.3, "القضية ١"], [B.CASE2, 1.3, "القضية ٢"], [B.CASE3, 1.3, "القضية ٣"], [SEQ[0], REACT[0], "القضية ١"], [SEQ[1], REACT[1], "القضية ٢"], [SEQ[2], REACT[2], "القضية ٣"]];
     const ci = cases.findIndex(([s, d]) => t >= s && t < s + d);
     if (ci >= 0) { const [s, d, label] = cases[ci], u = t - s; ct.textContent = label; ct.style.opacity = String(eo(P(u, 0, 0.15)) * (1 - P(u, d - 0.25, d))); ct.style.transform = `translate(-50%,0) scale(${lerp(1.3, 1, eo(P(u, 0, 0.2)))})`; }
     else ct.style.opacity = "0";
@@ -256,7 +261,7 @@ async function main() {
     const sc = $("scan"), sk = P(t, B.AI, B.AI + 0.6); sc.style.opacity = String(sk > 0 && sk < 1 ? 1 : 0); sc.style.top = `${lerp(-220, 1920, sk)}px`;
     $("flash").style.opacity = String(Math.max(0, 0.45 * (1 - Math.abs(t - B.AI - 0.6) / 0.12), 0.2 * (1 - Math.abs(t - B.CASE2) / 0.1)));
     // the processing line, large (the panel's own status line is small)
-    const pr = $("proc"), pk = cur >= 0 && t >= SEQ[cur] + I_Q && t < SEQ[cur] + S_ANS ? 1 : 0; pr.style.opacity = String(pk);
+    const pr = $("proc"), pk = cur >= 0 && t >= SEQ[cur] + IQ[cur] && t < SEQ[cur] + ANS[cur] ? 1 : 0; pr.style.opacity = String(pk);
     if (pk) { $("proctxt").textContent = QA[cur].status; const g = ($("procmk") as HTMLCanvasElement).getContext("2d")!; g.clearRect(0, 0, 120, 120); aiMark(g, 60, 60, 60, t, true); }
   };
   (window as any).TOTAL = TOTAL; (window as any).CLIP_AT = CLIP_AT; (window as any).CTA_AT = CTA_AT; (window as any).T0 = T0; (window as any).B = B;
