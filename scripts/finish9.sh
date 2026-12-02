@@ -11,4 +11,4 @@ ffmpeg -y -v error -i out/silent_ep9.mp4 -i assets/end_logo.mov -filter_complex 
 S1=$(python3 -c "print($CLIP+0.5)"); C1=$(python3 -c "print($CTA-0.05)")
 ffmpeg -y -v error -i out/silent_ep9e.mp4 -loop 1 -i assets/end_line8.png -filter_complex "[1:v]format=rgba,fade=t=in:st=$S1:d=0.5:alpha=1,trim=end=60[t];[0:v][t]overlay=0:1330:shortest=1:enable='gte(t,$S1)',format=yuv420p[v]" -map "[v]" -c:v libx264 -crf 17 -t $TOT out/silent_ep9f.mp4
 (cd scripts && python3 mix9.py)
-ffmpeg -y -v error -i out/silent_ep9f.mp4 -i out/mix9.wav -map 0:v -map 1:a -c:v copy -af "loudnorm=I=-14:TP=-1.0:LRA=9" -ar 48000 -c:a aac -b:a 192k -shortest "out/AL-CONTROL - المحقق v2.mp4"
+ffmpeg -y -v error -i out/silent_ep9f.mp4 -i out/mix9.wav -map 0:v -map 1:a -c:v copy -af "volume=1.3dB,alimiter=limit=0.89:level=false" -c:a aac -b:a 192k -shortest "out/AL-CONTROL - المحقق v2.mp4"
