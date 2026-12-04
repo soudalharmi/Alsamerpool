@@ -16,7 +16,7 @@ const S2 = T0.n2 - 0.2, S3 = T0.n2 + VD.n2.dur + 0.3;
 T0.o1 = S3 + 0.3;
 export const CLIP_AT = T0.o1 + VD.o1.dur + 0.5;
 export const TOTAL = CLIP_AT + 106 / 30 + 0.4;
-const B = { PUSH: 0.1, SCREEN: 1.9, S2, S3, CTA1: T0.o1 + 1.4, CTA2: T0.o1 + 2.9 };
+const B = { PUSH: 0.1, SCREEN: 1.9, S2, S3, CTA1: T0.o1 + 1.05, CTA2: T0.o1 + 2.65 };
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const P = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
