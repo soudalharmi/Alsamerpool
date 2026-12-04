@@ -35,7 +35,8 @@ const lying = (out: Bead[], x: number, y: number, z: number, col: string, rot: n
 
 export type Ep7 = { board: { g: CanvasRenderingContext2D; tex: THREE.CanvasTexture; mesh: THREE.Mesh }; drawer: THREE.Object3D; deskPhone: THREE.Object3D; rack: THREE.Vector3 };
 
-export function addEp7(set: Set): Ep7 {
+export function addEp7(set: Set, opts: { desk?: boolean } = {}): Ep7 {
+  const withDesk = opts.desk !== false;
   const root = set.root;
   const wood = lam("#6e4326"), woodDark = lam("#4f2f1b"), brass = lam("#d6a640");
   const beads: Bead[] = [], tassels: THREE.Vector3[] = [];
@@ -55,7 +56,7 @@ export function addEp7(set: Set): Ep7 {
   // ---- on the desk: loose misbahas, velvet boxes (one open), a desk phone ----
   const desk = new THREE.Vector3(0.2, 0.825, -1.6);
   [[-0.05, 0.05, "#e8962a", 0.3], [0.22, -0.18, "#c8742a", 1.2], [0.02, -0.25, "#9c2a2a", 2.2], [0.38, 0.12, "#f0a83a", 0.7], [-0.32, -0.2, "#2f6b4f", 1.8], [0.5, -0.28, "#d9822b", 2.8]]
-    .forEach(([x, z, c, r]) => lying(beads, desk.x + (x as number), desk.y, desk.z + (z as number), c as string, r as number));
+    .forEach(([x, z, c, r]) => { if (withDesk) lying(beads, desk.x + (x as number), desk.y, desk.z + (z as number), c as string, r as number); });
   const velvet = ["#24694f", "#8e2430", "#1f2f57"];
   velvet.forEach((c, i) => {
     const b = box(0.22, 0.07, 0.16, lam(c), desk.x - 0.62 + i * 0.05, desk.y + 0.035 + i * 0.07, desk.z - 0.25, root, 0.2 - i * 0.25);
@@ -64,7 +65,8 @@ export function addEp7(set: Set): Ep7 {
   const open = new THREE.Group(); open.position.set(desk.x - 0.25, desk.y, desk.z + 0.3); open.rotation.y = 0.4; root.add(open);
   box(0.24, 0.05, 0.17, lam("#1f2f57"), 0, 0.025, 0, open); box(0.24, 0.15, 0.012, lam("#1f2f57"), 0, 0.12, -0.09, open).rotation.x = -0.35;
   box(0.21, 0.01, 0.14, lam("#efe6d2"), 0, 0.052, 0, open);
-  lying(beads, desk.x - 0.25, desk.y + 0.06, desk.z + 0.3, "#f2b04a", 0.4, 0.07, 0.045);
+  if (withDesk) lying(beads, desk.x - 0.25, desk.y + 0.06, desk.z + 0.3, "#f2b04a", 0.4, 0.07, 0.045);
+  open.visible = withDesk;
   const deskPhone = new THREE.Group(); deskPhone.position.set(desk.x - 0.15, desk.y + 0.006, desk.z + 0.12); deskPhone.rotation.y = -0.35; root.add(deskPhone);
   box(0.08, 0.01, 0.16, lam("#1c1c22"), 0, 0, 0, deskPhone);
   const scr = box(0.07, 0.002, 0.145, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.3, 1.2) }), 0, 0.006, 0, deskPhone); scr.castShadow = false;
