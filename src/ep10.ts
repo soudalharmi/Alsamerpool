@@ -15,19 +15,20 @@ const VD = VO as Record<string, { dur: number; env: number[] }>;
 // =====================================================================================================
 // TIMELINE (s)
 // =====================================================================================================
-export const T0: Record<string, number> = { s1: 4.2 };
+export const T0: Record<string, number> = { s1: 0.6 };
 const B = {
-  TRACK: 0, RISE: 8.8, OTS: 11.4, NAME: 12.6, PRICE: 17.2, PRICE_CU: 19.6, MATCH: 22.8,
-  PULL: 24.2, TAP1: 25.4, DONE1: 25.7, OWNER1: 26.8, PHONE2: 29.0, TYPE2: 29.4, PICK2: 30.6, PRICE2: 31.0, TAP2: 32.1, DONE2: 32.4,
-  CALM: 33.4, WALK: 37.0, TWO: 38.6, LOOK: 0, CU_S: 0, END4: 0,
+  // v2: about 35 s — one opening move, short handwriting, a quicker match cut and phone flow
+  TRACK: 0, RISE: 3.2, OTS: 4.2, NAME: 4.4, PRICE: 6.1, PRICE_CU: 6.2, MATCH: 8.1,
+  PULL: 9.3, TAP1: 10.2, DONE1: 10.45, OWNER1: 11.2, PHONE2: 14.0, TYPE2: 14.25, PICK2: 15.3, PRICE2: 15.6, TAP2: 16.4, DONE2: 16.65,
+  CALM: 17.4, WALK: 20.2, TWO: 21.8, LOOK: 0, CU_S: 0, END4: 0,
 };
-T0.o1 = B.TWO + 0.6;
-B.LOOK = T0.o1 + VD.o1.dur + 0.4; B.CU_S = B.LOOK; B.END4 = B.LOOK + 3.2;
+T0.o1 = B.TWO + 0.4;
+B.LOOK = T0.o1 + VD.o1.dur + 0.35; B.CU_S = B.LOOK; B.END4 = B.LOOK + 3.2;
 export const CLIP_AT = B.END4;
 export const CTA_AT = CLIP_AT + 106 / 30;
-export const TOTAL = CTA_AT + 2.6;
+export const TOTAL = CTA_AT + 2.6; // the logo's last frame holds with the slogan
 const LINES = [
-  { id: "s1", who: "سلّوم", text: "مبروك! ما شريت!" },
+  { id: "s1", who: "سلّوم", text: "مبروك ما شريت!" },
   { id: "o1", who: "أبو راشد", text: "مب قلت لك خلك مع الكنترول | وريح بالك؟" },
 ];
 
@@ -126,14 +127,12 @@ async function main() {
   const N = x10.notePos, TG = x10.tagPos;
   KEYS = [
     // 1 — the misbahas and their handwritten tags, a slow travel along the desk, rising behind the seller
-    { t: 0, pos: V(TG[5].x + 0.02, 1.1, TG[5].z + 0.3), look: V(TG[5].x, 0.83, TG[5].z - 0.04), fov: 44, cInf: 6, creep: 0 },
-    { t: 0.05, dur: 2.8, pos: V(TG[1].x + 0.02, 1.1, TG[1].z + 0.3), look: V(TG[1].x, 0.83, TG[1].z - 0.04), fov: 44, cInf: 6 },
-    { t: 2.9, dur: 2.8, pos: V(TG[2].x + 0.02, 1.1, TG[2].z + 0.3), look: V(TG[2].x, 0.83, TG[2].z - 0.04), fov: 44, cInf: 6 },
-    { t: 5.8, dur: 2.8, pos: V(TG[3].x + 0.02, 1.1, TG[3].z + 0.3), look: V(TG[3].x, 0.83, TG[3].z - 0.04), fov: 44, cInf: 6 },
-    { t: B.RISE, dur: 2.5, pos: V(N.x + 0.1, 1.75, N.z - 0.75), look: V(N.x, 0.83, N.z), fov: 42, cInf: 6 },
+    { t: 0, pos: V(TG[5].x + 0.05, 1.2, TG[5].z + 0.42), look: V(TG[1].x, 0.83, TG[1].z - 0.05), fov: 50, cInf: 5, creep: 0 },
+    { t: 0.05, dur: B.RISE - 0.1, pos: V(TG[2].x + 0.25, 1.2, TG[2].z + 0.45), look: V(TG[3].x - 0.1, 0.83, TG[3].z - 0.1), fov: 50, cInf: 5 },
+    { t: B.RISE, dur: 1.0, pos: V(N.x + 0.1, 1.6, N.z - 0.62), look: V(N.x, 0.83, N.z), fov: 42, cInf: 6 },
     // 2 — over his shoulder: the ledger, his hand writing the buyer, then the price (closer)
-    { t: B.OTS, dur: 1.2, pos: V(N.x + 0.06, 1.38, N.z - 0.45), look: V(N.x, 0.83, N.z), fov: 40, cInf: 6, creep: 0.02 },
-    { t: B.PRICE_CU, dur: 1.4, pos: V(N.x + 0.08, 1.12, N.z - 0.22), look: V(N.x + 0.07, 0.83, N.z - 0.03), fov: 38, cInf: 6, creep: 0.03 },
+    { t: B.OTS, dur: 0.6, pos: V(N.x + 0.06, 1.38, N.z - 0.45), look: V(N.x, 0.83, N.z), fov: 40, cInf: 6, creep: 0.02 },
+    { t: B.PRICE_CU, dur: 1.2, pos: V(N.x + 0.08, 1.12, N.z - 0.22), look: V(N.x + 0.07, 0.83, N.z - 0.03), fov: 38, cInf: 6, creep: 0.03 },
     // 3 — (phone overlay) then Abu Rashid at his clean table
     { t: B.MATCH, cut: true, pos: V(1.85, 1.32, 1.0), look: V(1.95, 1.3, -0.2), fov: 38, cInf: 26, creep: 0 },
     { t: B.OWNER1, cut: true, pos: V(1.55, 1.48, 1.5), look: V(1.95, 1.12, -0.2), fov: 42, cInf: 6, creep: 0.04 },
@@ -158,7 +157,7 @@ async function main() {
     e.cam.position.copy(cam.pos); e.cam.up.set(0, 1, 0); e.cam.lookAt(cam.look); e.cam.fov = cam.fov; e.cam.updateProjectionMatrix();
     e.lens.focus = Math.max(0.3, cam.pos.distanceTo(cam.look)); e.lens.cInf = cam.cInf;
     light(t < B.MATCH || t >= B.WALK ? BUSY : CLEAN);
-    drawNote(x10.note.g, P(t, B.NAME, B.NAME + 2.6), P(t, B.PRICE, B.PRICE + 3.0), t); x10.note.tex.needsUpdate = true;
+    drawNote(x10.note.g, P(t, B.NAME, B.NAME + 1.5), P(t, B.PRICE, B.PRICE + 1.7), t); x10.note.tex.needsUpdate = true;
     // ---- Salloum, the traditional seller ----
     {
       let o: GulfOpts = { expr: "smile", talk: talkOf("s1", t), blink: blinkOf(5, t), facing: 1, L: { a: "hug" }, R: { a: "write" }, propR: "pen", propL: "papers" };
@@ -209,7 +208,7 @@ async function main() {
     if (L && t < CLIP_AT) { capEl.style.opacity = "1"; const parts = L.text.split("|").map((x) => x.trim()); const k2 = (t - T0[L.id]) / VD[L.id].dur; capTxt.textContent = parts[Math.min(parts.length - 1, Math.floor(clamp01(k2) * parts.length))]; capWho.textContent = L.who; capWho.style.background = L.id[0] === "s" ? "#c2410c" : "#0f766e"; }
     else capEl.style.opacity = "0";
     // a whisper of a title on the opening (sound-off): «البيع على الورق…»
-    const hk = $("hook"), hkk = eo(P(t, 0.3, 0.8)) * (1 - P(t, 3.6, 4.0)); hk.style.opacity = String(hkk);
+    const hk = $("hook"), hkk = eo(P(t, 0.1, 0.4)) * (1 - P(t, B.RISE - 0.2, B.RISE + 0.2)); hk.style.opacity = String(hkk);
     const hk2 = $("hook2"), h2 = eo(P(t, B.MATCH + 0.1, B.MATCH + 0.4)) * (1 - P(t, B.PULL + 0.4, B.PULL + 0.8)); hk2.style.opacity = String(h2);
   };
   (window as any).TOTAL = TOTAL; (window as any).CLIP_AT = CLIP_AT; (window as any).CTA_AT = CTA_AT; (window as any).T0 = T0; (window as any).B = B;

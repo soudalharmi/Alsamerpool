@@ -14,15 +14,19 @@ def tap(): n = int(0.05 * SR); tt = np.arange(n) / SR; return 0.5 * np.sin(2 * n
 def rustle(d=0.5, seed=1):
     n = int(d * SR); x = np.random.default_rng(seed).normal(0, 1, n); x = x - np.convolve(x, np.ones(6) / 6, "same")
     return 0.3 * x * np.sin(np.pi * np.arange(n) / n) ** 2
-for i, t in enumerate([0.4, 3.0, 5.9, B["RISE"] + 0.4]): M.place(sfx, rustle(0.6, i + 1), t, 0.6)
-M.place(sfx, scratch(2.5, 3), B["NAME"], 0.8); M.place(sfx, scratch(2.9, 4), B["PRICE"], 0.8)
+# v2 (user: absolutely no music; no repeated per-misbaha sounds; minimal, realistic effects only)
+def room(d):  # very soft room tone under everything
+    n = int(d * SR); x = np.random.default_rng(21).normal(0, 1, n)
+    for _ in range(3): x = np.convolve(x, np.ones(40) / 40, "same")
+    return 0.06 * x / (np.abs(x).max() + 1e-9)
+M.place(sfx, room(TOTAL), 0.0, 1.0)
+M.place(sfx, scratch(1.5, 3), B["NAME"], 0.7); M.place(sfx, scratch(1.7, 4), B["PRICE"], 0.7)
 for t0, d in [(B["MATCH"] - 0.2, 1.2), (B["TYPE2"], 0.8), (B["PRICE2"], 0.6)]:
     t = t0
-    while t < t0 + d: M.place(sfx, tap(), t, 0.5); t += 0.17
-E = [("whoosh", B["MATCH"] - 0.08), ("shimmer", B["MATCH"]), ("click", B["TAP1"]), ("ding", B["DONE1"] + 0.02), ("whoosh", B["OWNER1"]), ("whoosh", B["PHONE2"]),
-     ("click", B["PICK2"]), ("click", B["TAP2"]), ("ding", B["DONE2"] + 0.02), ("sparkle", B["CALM"] + 0.2), ("whoosh", B["WALK"]), ("step", B["WALK"] + 0.3), ("step", B["WALK"] + 0.75), ("step", B["WALK"] + 1.2),
-     ("whoosh", B["LOOK"]), ("slide", B["LOOK"] + 0.4), ("whoosh_in", CLIP_AT - 0.6)]
-for k, t in E: M.place(sfx, M.make(k), t, 0.4 * {"step": 1.2}.get(k, 1.0))
+    while t < t0 + d: M.place(sfx, tap(), t, 0.25); t += 0.17
+E = [("whoosh", B["MATCH"] - 0.08), ("click", B["TAP1"]), ("ding", B["DONE1"] + 0.02), ("click", B["PICK2"]), ("click", B["TAP2"]), ("ding", B["DONE2"] + 0.02),
+     ("step", B["WALK"] + 0.3), ("step", B["WALK"] + 0.75), ("step", B["WALK"] + 1.2)]
+for k, t in E: M.place(sfx, M.make(k), t, {"whoosh": 0.25, "ding": 0.18, "click": 0.22, "step": 0.35}[k])
 src = M.load(os.path.join(ROOT, "sounds/music.mp3"))
 m = np.zeros((N, 2)); p1 = src[:N]; m[: len(p1)] += p1
 c0 = int(CLIP_AT * SR); fo = int(0.6 * SR); m[c0:c0 + fo] *= np.linspace(1, 0, fo)[:, None]; m[c0 + fo:] = 0
@@ -31,9 +35,9 @@ lvl = np.convolve(np.abs(vo).max(1), np.ones(1440) / 1440, "same"); act = (lvl >
 for i in range(0, N, 64):
     tg = act[i]; y += (tg - y) * min(1, 64 / (int(0.06 * SR) if tg > y else int(0.35 * SR))); sm[i:i + 64] = y
 m *= (1 - 0.7 * sm)[:, None]
-MUSIC = False  # the user asked for no music: voices, sound effects and the logo sting only
+MUSIC = False  # the user asked for no music at all: voices, room tone and a few action sounds only
 if MUSIC: mus += m
-M.place(sfx, M.load(os.path.join(ROOT, "sounds/ep6/end_logo.wav")), CLIP_AT, 0.65)
+M.place(sfx, M.make("whoosh"), CLIP_AT - 0.05, 0.2)  # no logo sting (no music at all)
 mix = np.tanh((vo + mus + sfx) * 0.9) / 0.9
 M.save(os.path.join(ROOT, "out/mix10_raw.wav"), mix)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(ROOT, "out/mix10_raw.wav"), "-af", "loudnorm=I=-14:TP=-1.0:LRA=9", "-ar", str(SR), os.path.join(ROOT, "out/mix10.wav")], check=True)
