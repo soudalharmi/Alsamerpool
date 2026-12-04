@@ -25,6 +25,7 @@ for t0, d in [(B["MATCH"] - 0.2, 1.2), (B["TYPE2"], 0.8), (B["PRICE2"], 0.6)]:
     t = t0
     while t < t0 + d: M.place(sfx, tap(), t, 0.25); t += 0.17
 E = [("whoosh", B["MATCH"] - 0.08), ("click", B["TAP1"]), ("ding", B["DONE1"] + 0.02), ("click", B["PICK2"]), ("click", B["TAP2"]), ("ding", B["DONE2"] + 0.02),
+     ("click", B["WA_TAP"]), ("click", B["WA_PICK"]), ("whoosh", B["SENT"] - 0.1),
      ("step", B["WALK"] + 0.3), ("step", B["WALK"] + 0.75), ("step", B["WALK"] + 1.2)]
 for k, t in E: M.place(sfx, M.make(k), t, {"whoosh": 0.25, "ding": 0.18, "click": 0.22, "step": 0.35}[k])
 src = M.load(os.path.join(ROOT, "sounds/music.mp3"))

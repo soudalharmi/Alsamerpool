@@ -19,8 +19,9 @@ export const T0: Record<string, number> = { s1: 0.6 };
 const B = {
   // v2: about 35 s — one opening move, short handwriting, a quicker match cut and phone flow
   TRACK: 0, RISE: 3.2, OTS: 4.2, NAME: 4.4, PRICE: 6.1, PRICE_CU: 6.2, MATCH: 8.1,
-  PULL: 9.3, TAP1: 10.2, DONE1: 10.45, OWNER1: 11.2, PHONE2: 14.0, TYPE2: 14.25, PICK2: 15.3, PRICE2: 15.6, TAP2: 16.4, DONE2: 16.65,
-  CALM: 17.4, WALK: 20.2, TWO: 21.8, LOOK: 0, CU_S: 0, END4: 0,
+  PULL: 9.3, TAP1: 10.2, DONE1: 10.45, INV: 11.0, WA_TAP: 11.75, SHARE: 11.95, WA_PICK: 12.6, CHAT: 12.8, SENT: 13.45,
+  OWNER1: 14.4, PHONE2: 17.2, TYPE2: 17.45, PICK2: 18.5, PRICE2: 18.8, TAP2: 19.6, DONE2: 19.85,
+  CALM: 20.6, WALK: 23.4, TWO: 25.0, LOOK: 0, CU_S: 0, END4: 0,
 };
 T0.o1 = B.TWO + 0.4;
 B.LOOK = T0.o1 + VD.o1.dur + 0.35; B.CU_S = B.LOOK; B.END4 = B.LOOK + 3.2;
@@ -65,6 +66,52 @@ const camAt = (t: number): Cam => {
 // ---------------- the phone: the app's «تسجيل البيع» (record a sale) form ----------------
 const TEAL = "#0f766e";
 type PhoneSt = { serial: string; title: string; c: [string, string, string]; search: string; results: number; picked: number; buyer: [string, string]; price: string; preview: number; press: number; done: number; t: number };
+// after the sale (real flow): the rosary page shows the sale and its invoice with the green «واتساب» button
+// (components/whatsapp-send-button.tsx); it hands the invoice PDF to the phone's share menu; WhatsApp → the buyer;
+// the caption is the house text for the buyer invoice (lib/whatsapp/templates.ts «buyer_invoice»). Names illustrative.
+type WaSt = { mode: "rosary" | "share" | "chat"; press: number; sheet: number; pick: number; sent: number; t: number };
+const INV_NO = "INV-2026-0213";
+const drawWa = (g: CanvasRenderingContext2D, s: WaSt) => {
+  g.setTransform(2, 0, 0, 2, 0, 0); const Wp = 390;
+  const tx = (str: string, x: number, y: number, px: number, col = "#1c1c1e", w = 400, al: CanvasTextAlign = "right", dir: CanvasDirection = "rtl") => { g.font = FONT(w, px); g.fillStyle = col; g.textAlign = al; g.direction = dir; g.textBaseline = "middle"; g.fillText(str, x, y); };
+  const rr = (x: number, y: number, w: number, h: number, r: number, f: string, st?: string, lw = 2) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = f; g.fill(); if (st) { g.strokeStyle = st; g.lineWidth = lw; g.stroke(); } };
+  if (s.mode !== "chat") {
+    g.fillStyle = "#f2f2f7"; g.fillRect(0, 0, Wp, 844); tx("9:41", 34, 22, 15, "#1c1c1e", 700, "left", "ltr");
+    tx("‹ المسابيح", Wp - 20, 66, 16, TEAL); tx("K7M2QX", Wp - 20, 108, 28, "#1c1c1e", 700, "right", "ltr");
+    rr(20, 94, 160, 30, 15, "#fff4e5"); tx("مباعة - بانتظار دفع المشتري", 100, 109, 11.5, "#c93400", 700, "center");
+    rr(16, 150, Wp - 32, 330, 22, "#ffffff"); tx("البيع", Wp - 34, 182, 19, "#1c1c1e", 700);
+    const rows: [string, string, boolean?][] = [["المشتري", "بو فهد"], ["سعر البيع", "1,500 د.إ"], ["العمولة", "150 د.إ"], ["الفاتورة", INV_NO, true]];
+    rows.forEach(([l, v, link], i) => { const y = 226 + i * 50; tx(l, Wp - 34, y, 15, "#6e6e73"); tx(v, 34, y, 16, link ? TEAL : "#1c1c1e", 700, "left", /^[A-Z0-9]/.test(v) ? "ltr" : "rtl"); if (i < 3) { g.fillStyle = "#e5e5ea"; g.fillRect(34, y + 25, Wp - 68, 1.5); } });
+    const pr = Math.sin(Math.min(1, s.press) * Math.PI);
+    rr(34 + pr * 4, 418 + pr * 2, Wp - 68 - pr * 8, 46 - pr * 4, 12, "#25d366"); tx("واتساب  💬", Wp / 2, 441, 17, "#ffffff", 700, "center");
+    if (s.mode === "share") { // the phone's share menu
+      g.fillStyle = `rgba(0,0,0,${0.35 * s.sheet})`; g.fillRect(0, 0, Wp, 844);
+      const y0 = 844 - 330 * s.sheet; rr(0, y0, Wp, 360, 22, "#f2f2f7");
+      rr(16, y0 + 18, Wp - 32, 64, 14, "#ffffff"); rr(Wp - 76, y0 + 28, 44, 44, 8, "#e5484d"); tx("PDF", Wp - 54, y0 + 50, 12, "#ffffff", 700, "center", "ltr");
+      tx(`${INV_NO}.pdf`, Wp - 88, y0 + 42, 15, "#1c1c1e", 700, "right", "ltr"); tx("مستند PDF", Wp - 88, y0 + 64, 13, "#6e6e73");
+      const apps: [string, string][] = [["واتساب", "#25d366"], ["الرسائل", "#34c759"], ["البريد", "#0a84ff"], ["الملفات", "#5ac8fa"]];
+      apps.forEach(([n, c], i) => { const x = Wp - 60 - i * 86, y = y0 + 140; const hl = i === 0 ? s.pick : 0;
+        rr(x - 30, y - 30, 60, 60, 15, c); if (hl > 0) { g.strokeStyle = `rgba(37,211,102,${hl})`; g.lineWidth = 4; g.beginPath(); g.roundRect(x - 35, y - 35, 70, 70, 18); g.stroke(); }
+        tx(i === 0 ? "✆" : i === 1 ? "✉" : i === 2 ? "@" : "▤", x, y, 26, "#ffffff", 700, "center", "ltr"); tx(n, x, y + 48, 12, "#1c1c1e", 400, "center"); });
+    }
+  } else { // WhatsApp chat with the buyer: the invoice PDF and its caption
+    g.fillStyle = "#efe7de"; g.fillRect(0, 0, Wp, 844);
+    for (let i = 0; i < 60; i++) { g.fillStyle = "rgba(0,0,0,.03)"; g.beginPath(); g.arc((i * 97) % Wp, (i * 151) % 844, 6, 0, 7); g.fill(); }
+    rr(0, 0, Wp, 96, 0, "#f6f6f6"); tx("9:41", 34, 22, 15, "#1c1c1e", 700, "left", "ltr");
+    g.fillStyle = "#cfd8dc"; g.beginPath(); g.arc(Wp - 66, 64, 20, 0, 7); g.fill(); tx("بو فهد", Wp - 96, 58, 18, "#1c1c1e", 700); tx("متصل", Wp - 96, 78, 12, "#6e6e73"); tx("‹", Wp - 20, 64, 26, "#0a84ff", 400, "center");
+    const k = Math.min(1, s.sent * 3), by = 360 - (1 - k) * 40;
+    g.globalAlpha = k;
+    rr(70, by, Wp - 86, 300, 16, "#d9fdd3");
+    rr(80, by + 10, Wp - 106, 76, 10, "rgba(0,0,0,.05)"); rr(Wp - 74, by + 22, 40, 52, 6, "#e5484d"); tx("PDF", Wp - 54, by + 48, 11, "#ffffff", 700, "center", "ltr");
+    tx(`${INV_NO}.pdf`, Wp - 84, by + 36, 14.5, "#1c1c1e", 700, "right", "ltr"); tx("صفحة واحدة · PDF", Wp - 84, by + 60, 12, "#6e6e73");
+    const cap = ["مرحباً بو فهد،", "مبروك فوزك بالمسباح رقم K7M2QX", "المبلغ المستحق: 1,500.00 د.إ", "آخر موعد للدفع: 7 ديسمبر", "مرفق الفاتورة."];
+    cap.forEach((c, i) => tx(c, Wp - 30, by + 112 + i * 30, 15, "#1c1c1e", i === 2 ? 700 : 400));
+    tx("9:41", 100, by + 282, 11, "#6e6e73", 400, "left", "ltr");
+    if (s.sent > 0.6) tx("✓✓", 134, by + 282, 12, s.sent > 0.9 ? "#53bdeb" : "#8e8e93", 700, "left", "ltr");
+    g.globalAlpha = 1;
+    rr(12, 776, Wp - 24, 48, 24, "#ffffff"); tx("رسالة", Wp - 40, 800, 15, "#8e8e93");
+  }
+};
 const drawPhone = (g: CanvasRenderingContext2D, s: PhoneSt) => {
   g.setTransform(2, 0, 0, 2, 0, 0); const Wp = 390;
   const tx = (str: string, x: number, y: number, px: number, col = "#1c1c1e", w = 400, al: CanvasTextAlign = "right", dir: CanvasDirection = "rtl") => { g.font = FONT(w, px); g.fillStyle = col; g.textAlign = al; g.direction = dir; g.textBaseline = "middle"; g.fillText(str, x, y); };
@@ -185,16 +232,20 @@ async function main() {
       const st: PhoneSt = ph1
         ? { serial: "K7M2QX", title: "كهرمان عسلي · 33 حبة", c: ["#ffd9a0", "#d9822b", "#5a2a0c"], search: "", results: 0, picked: 1, buyer: ["بو فهد", "@bu_fahad"], price: typed("1,500", P(t, B.MATCH - 0.2, B.MATCH + 1.0)), preview: eo(P(t, B.MATCH + 1.1, B.MATCH + 1.4)), press: P(t, B.TAP1, B.TAP1 + 0.25), done: eo(P(t, B.DONE1, B.DONE1 + 0.3)), t }
         : { serial: "X2HD8N", title: "مرجان أحمر · 45 حبة", c: ["#ffb3a8", "#c0392b", "#5a1010"], search: typed("ناصر", P(t, B.TYPE2, B.TYPE2 + 0.8)), results: eo(P(t, B.TYPE2 + 0.8, B.TYPE2 + 1.0)), picked: t >= B.PICK2 ? 1 : 0, buyer: ["ناصر", "@nasser.q"], price: typed("1,200", P(t, B.PRICE2, B.PRICE2 + 0.6)), preview: eo(P(t, B.PRICE2 + 0.65, B.PRICE2 + 0.9)), press: P(t, B.TAP2, B.TAP2 + 0.25), done: eo(P(t, B.DONE2, B.DONE2 + 0.3)), t };
-      drawPhone(PG, st);
+      if (ph1 && t >= B.INV) drawWa(PG, { mode: t < B.SHARE ? "rosary" : t < B.CHAT ? "share" : "chat", press: P(t, B.WA_TAP, B.WA_TAP + 0.25), sheet: eo(P(t, B.SHARE, B.SHARE + 0.3)), pick: P(t, B.WA_PICK - 0.1, B.WA_PICK + 0.1), sent: P(t, B.CHAT + 0.1, B.SENT + 0.4), t });
+      else drawPhone(PG, st);
       // match cut: starts big on the price field, then pulls back to the whole form
       const s0 = ph1 ? B.MATCH : B.PHONE2, pull = ph1 ? glide(P(t, B.PULL - 0.3, B.PULL + 0.6)) : 1, inK = eo(P(t, s0, s0 + 0.25));
       const sc = ph1 ? lerp(2.1, 1, pull) : lerp(0.9, 1, inK);
-      phoneEl.style.opacity = String(ph1 ? 1 : inK); phoneEl.style.transform = `translate(-50%,-50%) scale(${sc}) translateY(${ph1 ? (1 - pull) * -150 : 0}px)`;
+      phoneEl.style.opacity = String(ph1 ? 1 : inK); const zc = ph1 ? eo(P(t, B.CHAT, B.CHAT + 0.4)) : 0; // zoom on the sent invoice message
+      phoneEl.style.transform = `translate(-50%,-50%) scale(${sc * (1 + 0.42 * zc)}) translateY(${ph1 ? (1 - pull) * -150 - 140 * zc : 0}px)`;
       // the finger: types the price, taps the buyer result, presses confirm (phone design units 390 x 844)
       let fx2 = -1, fy = -1;
       const pyF = st.picked > 0 || st.results > 0 ? 412 : 350;
       if (ph1 && t < B.MATCH + 1.0) { fx2 = 120 + 30 * Math.sin(t * 18); fy = pyF + 46; }
       else if (ph1 && t >= B.TAP1 - 0.5 && t < B.DONE1 + 0.3) { fx2 = 195; fy = 749; }
+      else if (ph1 && t >= B.WA_TAP - 0.4 && t < B.WA_TAP + 0.3) { fx2 = 195; fy = 441; }
+      else if (ph1 && t >= B.WA_PICK - 0.35 && t < B.WA_PICK + 0.2) { fx2 = 330; fy = 844 - 330 + 140; }
       else if (ph2 && t >= B.TYPE2 && t < B.TYPE2 + 0.8) { fx2 = 260 + 30 * Math.sin(t * 18); fy = 298; }
       else if (ph2 && t >= B.PICK2 - 0.3 && t < B.PICK2 + 0.2) { fx2 = 250; fy = 359; }
       else if (ph2 && t >= B.PRICE2 && t < B.PRICE2 + 0.6) { fx2 = 120 + 30 * Math.sin(t * 18); fy = pyF + 46; }
