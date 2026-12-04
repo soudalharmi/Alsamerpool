@@ -30,7 +30,9 @@ m *= 0.3
 lvl = np.convolve(np.abs(vo).max(1), np.ones(1440) / 1440, "same"); act = (lvl > 0.02).astype(float); sm = np.zeros(N); y = 0.0
 for i in range(0, N, 64):
     tg = act[i]; y += (tg - y) * min(1, 64 / (int(0.06 * SR) if tg > y else int(0.35 * SR))); sm[i:i + 64] = y
-m *= (1 - 0.7 * sm)[:, None]; mus += m
+m *= (1 - 0.7 * sm)[:, None]
+MUSIC = False  # the user asked for no music: voices, sound effects and the logo sting only
+if MUSIC: mus += m
 M.place(sfx, M.load(os.path.join(ROOT, "sounds/ep6/end_logo.wav")), CLIP_AT, 0.65)
 mix = np.tanh((vo + mus + sfx) * 0.9) / 0.9
 M.save(os.path.join(ROOT, "out/mix10_raw.wav"), mix)
