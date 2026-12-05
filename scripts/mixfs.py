@@ -1,5 +1,5 @@
 """Sound for the 4Season partner sting (~8 s): Khalifa's line in two halves, no music, two soft sub hits,
-short bead rattles on the moves at 1 s and 3 s, soft air as the Al-Control word settles, and a bead click as each Al-Control bead drops (no shimmer/whoosh tones). python3 scripts/mixfs.py -> out/mixfs.wav"""
+a smooth deep whoom on the moves at 1 s and 3 s, soft air as the Al-Control word settles, and a bead click as each Al-Control bead drops (no shimmer/whoosh tones). python3 scripts/mixfs.py -> out/mixfs.wav"""
 import os, subprocess, numpy as np
 import mix as M
 ROOT = M.ROOT; SR = M.SR; TOTAL = 8.0
@@ -17,10 +17,13 @@ def air(dur, peak):  # soft low air movement for the transition (replaces the br
     return peak * x * e / np.abs(x).max()
 E = [("sub", .28, .4), ("sub", 4.5, .35)]
 for k, tt, g in E: M.place(sfx, M.make(k), tt, g)
-def rattle(t0, n, gap, g):  # a short run of bead clicks (misbaha beads sliding) in place of the air sounds at 1 s and 3 s
-    for i in range(n): M.place(sfx, bead(560 + rng.uniform(-60, 60)), t0 + i * gap * (1 + .15 * rng.uniform(-1, 1)), g * (1 - i / (n + 2)), pan=rng.uniform(-.15, .15))
-rattle(0.95, 4, 0.07, 0.7)                # KAHRAB wipe
-rattle(3.35, 3, 0.08, 0.6)                # the mark moves up
+def whoom(dur, f0, f1, g):  # smooth deep cinematic "whoom": a falling sine sweep with a soft swell, no hiss, no clicks
+    n = int(dur * SR); tt = np.arange(n) / SR; f = f0 * (f1 / f0) ** (tt / dur)
+    ph = 2 * np.pi * np.cumsum(f) / SR; e = np.sin(np.pi * np.clip(tt / dur, 0, 1)) ** 3
+    x = (np.sin(ph) + 0.35 * np.sin(2 * ph)) * e
+    return g * M.lp(x, 600)
+M.place(sfx, whoom(0.9, 220, 70, .5), 0.75)   # second 1: KAHRAB wipe
+M.place(sfx, whoom(1.0, 180, 60, .5), 3.15)   # second 3: the mark moves up
 M.place(sfx, air(0.7, .14), 4.4)          # Al-Control word settles
 for i in range(7): M.place(sfx, bead(620 + 35 * i + rng.uniform(-20, 20)), 5.1 + i * 0.12 + 0.12, 0.9, pan=(i - 3) * 0.04)
 M.place(sfx, bead(430), 5.1 + 7 * 0.12 + 0.16, 1.1)   # imam bead + tassel
