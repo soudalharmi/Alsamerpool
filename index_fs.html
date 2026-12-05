@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<!-- Partner sting: «مزاد فورسيزون» (KAHRAB 4SEASON) powered by الكنترول. Black + gold, ~8 s, deterministic renderAt(t). -->
+<style>
+@font-face{font-family:Plex;font-weight:400;src:url(assets/ibm-plex-sans-arabic-arabic-400-normal.woff2)}
+@font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-arabic-700-normal.woff2)}
+@font-face{font-family:PlexL;font-weight:400;src:url(assets/ibm-plex-sans-arabic-latin-400-normal.woff2)}
+@font-face{font-family:PlexL;font-weight:700;src:url(assets/ibm-plex-sans-arabic-latin-700-normal.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+#st{position:absolute;inset:0;background:radial-gradient(ellipse 75% 55% at 50% 46%,#1d150a 0%,#0a0805 55%,#000 100%)}
+canvas{position:absolute;inset:0}
+.abs{position:absolute;left:0;top:0}
+#grp{position:absolute;left:540px;top:900px;width:0;height:0}
+.lg{position:absolute;left:-470px;top:-470px;width:940px;height:940px}
+.lg img{width:100%;height:100%;display:block}
+.shine{position:absolute;inset:0;-webkit-mask-image:url(assets/fs_logo.png);-webkit-mask-size:100% 100%;mix-blend-mode:screen}
+#ar{position:absolute;left:-540px;width:1080px;top:300px;text-align:center;font:700 74px Plex;color:#e6c27a;letter-spacing:0;text-shadow:0 0 30px rgba(224,165,38,.35)}
+#line{position:absolute;left:540px;top:1000px;height:2px;width:0;background:linear-gradient(90deg,transparent,#e0b45c,transparent)}
+#pb{position:absolute;left:0;width:1080px;top:1030px;text-align:center;font:400 40px PlexL;color:#cfb27a;letter-spacing:18px;direction:ltr}
+#alc{position:absolute;left:540px;top:1340px;width:0;height:0}
+#alc .w{position:absolute;left:-230px;top:-215px;width:460px;height:430px}
+#alc img{width:100%;height:100%}
+#alc .shine2{position:absolute;inset:0;-webkit-mask-image:url(assets/logo-gold.svg);-webkit-mask-size:100% 100%;mix-blend-mode:screen}
+#url{position:absolute;left:0;width:1080px;top:1600px;text-align:center;font:400 34px PlexL;color:#9c8558;letter-spacing:6px;direction:ltr}
+#fade{position:absolute;inset:0;background:#000;pointer-events:none}
+</style></head><body>
+<div id="st"></div>
+<canvas id="dust" width="1080" height="1920"></canvas>
+<div id="grp">
+  <div class="lg" id="icon"><img src="assets/fs_logo.png"></div>
+  <div class="lg" id="word"><img src="assets/fs_logo.png"></div>
+  <div class="lg" id="sub"><img src="assets/fs_logo.png"></div>
+  <div class="lg"><div class="shine" id="sh"></div></div>
+  <div id="ar">مزاد فورسيزون</div>
+</div>
+<div id="line"></div>
+<div id="pb">POWERED BY</div>
+<div id="alc"><div class="w" id="alcw"><img src="assets/logo-gold.svg"><div class="shine2" id="sh2"></div></div></div>
+<div id="url">alcontrol.tech</div>
+<div id="fade"></div>
+<script>
+const TOTAL = 8.0; window.TOTAL = TOTAL;
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const k = (t, a, b) => cl((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - x, 3), eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const $ = id => document.getElementById(id);
+// logo rows in the 1120px source (shown at 940px): icon ~ 230..445, KAHRAB ~ 480..645, 4SEASON ~ 680..745
+const S = 940 / 1120, Y = v => v * S;
+// deterministic gold dust
+const R = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const P = Array.from({ length: 140 }, (_, i) => ({ x: R(i) * 1080, y: R(i + 500) * 1920, r: .8 + R(i + 900) * 2.6, v: 8 + R(i + 77) * 28, ph: R(i + 33) * 6.28, d: R(i + 61) }));
+const g = $('dust').getContext('2d');
+function dust(t, a) {
+  g.clearRect(0, 0, 1080, 1920);
+  for (const p of P) {
+    const y = ((p.y - t * p.v) % 1920 + 1920) % 1920, x = p.x + Math.sin(t * .6 + p.ph) * 14;
+    const tw = .45 + .55 * Math.sin(t * (1.5 + p.d * 2) + p.ph);
+    g.globalAlpha = a * tw * (.25 + .6 * p.d);
+    const gr = g.createRadialGradient(x, y, 0, x, y, p.r * 3);
+    gr.addColorStop(0, '#ffe2a0'); gr.addColorStop(1, 'rgba(224,165,38,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, p.r * 3, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+window.renderAt = t => {
+  dust(t, k(t, 0, .8));
+  // 1) icon: revealed from the bottom bead up, with a soft rise
+  const ki = eo(k(t, .25, 1.25));
+  const top = Y(445) - (Y(445) - Y(225)) * ki;
+  $('icon').style.clipPath = `polygon(0 ${top}px,100% ${top}px,100% ${Y(460)}px,0 ${Y(460)}px)`;
+  $('icon').style.transform = `translateY(${(1 - ki) * 30}px)`;
+  $('icon').style.filter = `drop-shadow(0 0 ${30 * (1 - ki) + 8}px rgba(240,190,90,${.6 * ki}))`;
+  // 2) KAHRAB: wiped left→right with a blur that settles
+  const kw = eio(k(t, .9, 1.9));
+  $('word').style.clipPath = `polygon(0 ${Y(470)}px,${kw * 100}% ${Y(470)}px,${kw * 100}% ${Y(660)}px,0 ${Y(660)}px)`;
+  $('word').style.filter = `blur(${(1 - k(t, .9, 2.1)) * 10}px)`;
+  // 3) 4SEASON: fades in, spreading out from tight to its true spacing
+  const ks = eo(k(t, 1.5, 2.3));
+  $('sub').style.clipPath = `polygon(0 ${Y(670)}px,100% ${Y(670)}px,100% ${Y(760)}px,0 ${Y(760)}px)`;
+  $('sub').style.opacity = ks; $('sub').style.transform = `scaleX(${.86 + .14 * ks})`;
+  // 4) Arabic name
+  const ka = eo(k(t, 2.0, 2.7));
+  $('ar').style.opacity = ka; $('ar').style.transform = `translateY(${(1 - ka) * 24}px)`;
+  $('ar').style.filter = `blur(${(1 - ka) * 6}px)`;
+  // 5) shine sweeps across the gold (twice: on the full logo, and as the lockup settles)
+  const sw = (t0, d) => { const u = k(t, t0, t0 + d); return u > 0 && u < 1 ? -40 + u * 180 : -999; };
+  let sp = sw(2.5, .9); if (sp < -900) sp = sw(6.2, 1.0);
+  $('sh').style.background = sp < -900 ? 'none' : `linear-gradient(115deg,transparent ${sp - 14}%,rgba(255,244,214,.95) ${sp}%,transparent ${sp + 14}%)`;
+  // 6) the whole partner mark eases up and slightly smaller
+  const kup = eio(k(t, 3.4, 4.3));
+  const sc = (1 + .04 * k(t, .2, 3.4)) * (1 - .26 * kup);
+  $('grp').style.transform = `translateY(${-310 * kup}px) scale(${sc})`;
+  // 7) divider + POWERED BY
+  const kl = eio(k(t, 3.9, 4.6));
+  $('line').style.width = 640 * kl + 'px'; $('line').style.marginLeft = -320 * kl + 'px';
+  const kp = eo(k(t, 4.1, 4.8));
+  $('pb').style.opacity = kp; $('pb').style.letterSpacing = (30 - 12 * kp) + 'px';
+  // 8) Al-Control mark
+  const kc = eo(k(t, 4.5, 5.5));
+  $('alcw').style.opacity = kc;
+  $('alcw').style.transform = `translateY(0px) scale(${.82 + .18 * kc})`;
+  $('alcw').style.filter = `blur(${(1 - kc) * 12}px) drop-shadow(0 0 ${18 * kc}px rgba(224,165,38,.35))`;
+  const s2 = (() => { const u = k(t, 5.5, 6.4); return u > 0 && u < 1 ? -40 + u * 180 : -999; })();
+  $('sh2').style.background = s2 < -900 ? 'none' : `linear-gradient(115deg,transparent ${s2 - 14}%,rgba(255,244,214,.95) ${s2}%,transparent ${s2 + 14}%)`;
+  $('url').style.opacity = eo(k(t, 5.9, 6.6)) * .9;
+    // in/out
+  $('fade').style.opacity = 1 - k(t, 0, .35) + k(t, 7.65, 8.0);
+};
+document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.decode().catch(() => 0)))).then(() => { renderAt(0); window.ready = true; });
+</script></body></html>
