@@ -114,7 +114,7 @@ window.renderAt = t => {
   $('lg').style.filter = `drop-shadow(0 0 ${18 * k(t, RING, RING + .8)}px rgba(201,160,110,.35))`;
   const sp = (() => { const u = k(t, SHINE, SHINE + .8); return u > 0 && u < 1 ? -40 + u * 180 : -999; })();
   $('shine').style.background = sp < -900 ? 'none' : `linear-gradient(115deg,transparent ${sp - 14}%,rgba(255,246,226,.9) ${sp}%,transparent ${sp + 14}%)`;
-  const kt = eo(k(t, TAG0, TAG0 + .5)); $('tag').style.opacity = kt * (1 - k(t, UP, UP + .3)); $('tag').style.transform = `translateY(${(1 - kt) * 22}px)`;
+  const kt = eo(k(t, TAG0, TAG0 + .5)); $('tag').style.opacity = kt; $('tag').style.transform = `translateY(${(1 - kt) * 22}px)`;
   const kup = eio(k(t, UP, UP + .6)); $('grp').style.transform = `translateY(${-330 * kup}px) scale(${1 - .25 * kup})`;
   // POWERED BY الكنترول
   const kn = eio(k(t, PB - .1, PB + .45)); $('line').style.width = 640 * kn + 'px'; $('line').style.marginLeft = -320 * kn + 'px';
