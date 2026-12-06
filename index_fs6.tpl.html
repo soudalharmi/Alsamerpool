@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<!-- Idea C «كلمات»: fast kinetic words that slam in one after another (بث، مزاد، بيع، فاتورة، تحصيل، حسابات),
+     «كله.. بنظام واحد», then the KAHRAB mark and POWERED BY الكنترول. ~7.9 s. Built by scripts/build_fs2.py fs6. -->
+<style>
+@font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-arabic-700-normal.woff2)}
+@font-face{font-family:PlexL;font-weight:400;src:url(assets/ibm-plex-sans-arabic-latin-400-normal.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+#bg{position:absolute;inset:0;background:#000}
+canvas{position:absolute;inset:0}
+#w{position:absolute;left:0;width:1080px;top:800px;text-align:center;font:700 260px/1.1 Plex;color:#f3d48c;white-space:nowrap}
+#n{position:absolute;left:0;width:1080px;top:1170px;text-align:center;font:400 34px PlexL;letter-spacing:14px;direction:ltr;color:rgba(243,212,140,.6)}
+#grp{position:absolute;left:540px;top:640px;width:0;height:0}
+#grp img{position:absolute;left:-330px;top:-330px;width:660px;height:660px}
+#ar{position:absolute;left:0;width:1080px;top:880px;text-align:center;font:700 72px Plex;color:#e6c27a;text-shadow:0 0 30px rgba(224,165,38,.35)}
+#line{position:absolute;left:540px;top:1015px;height:2px;width:0;background:linear-gradient(90deg,transparent,#e0b45c,transparent)}
+#pb{position:absolute;left:0;width:1080px;top:1045px;text-align:center;font:400 38px PlexL;color:#cfb27a;letter-spacing:16px;direction:ltr}
+#alc{position:absolute;left:540px;top:1370px;width:0;height:0}
+#alcw{position:absolute;left:-220px;top:-205px;width:440px;height:410px}
+#alc svg{display:block;overflow:visible}
+#url{position:absolute;left:0;width:1080px;top:1640px;text-align:center;font:400 34px PlexL;color:#9c8558;letter-spacing:6px;direction:ltr}
+#fade{position:absolute;inset:0;background:#000}
+</style></head><body>
+<div id="bg"></div>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<div id="w"></div><div id="n"></div>
+<div id="grp"><img src="assets/fs_logo.png"></div>
+<div id="ar">كهرب الفورسيزن</div>
+<div id="line"></div><div id="pb">POWERED BY</div>
+<div id="alc"><div id="alcw">%%ALSVG%%</div></div>
+<div id="url">alcontrol.tech</div>
+<div id="fade"></div>
+<script src="assets/fs_common.js"></script>
+<script>
+const TOTAL = 7.9; window.TOTAL = TOTAL;
+// word, start, size, gold background?
+const WORDS = [['بث', .2, 300, 0], ['مزاد', .6, 280, 1], ['بيع', 1.0, 300, 0], ['فاتورة', 1.4, 240, 1], ['تحصيل', 1.8, 240, 0], ['حسابات', 2.2, 230, 1], ['كله..', 2.7, 200, 0], ['بنظام واحد', 3.25, 150, 0]];
+const LOGO = 4.0, AR0 = 4.1, PB = 5.3, W0 = 5.6, BEAD0 = 6.05, URL0 = 6.9;
+window.EV = { WORDS, LOGO, AR0, PB, W0, BEAD0, BEADS: .11, URL0 };
+const g = $('cv').getContext('2d');
+window.renderAt = t => {
+  g.clearRect(0, 0, 1080, 1920);
+  // current word
+  let cur = -1; for (let i = 0; i < WORDS.length; i++) if (t >= WORDS[i][1]) cur = i;
+  const inWords = cur >= 0 && t < LOGO - .05;
+  if (inWords) {
+    const [w, t0, sz, gold] = WORDS[cur], u = k(t, t0, t0 + .12), end = cur < WORDS.length - 1 ? WORDS[cur + 1][1] : LOGO - .05;
+    $('bg').style.background = gold ? 'radial-gradient(circle at 50% 45%,#f6d993,#d6a548 60%,#9c6c1c)' : '#000';
+    $('w').textContent = w; $('w').style.fontSize = sz + 'px'; $('w').style.color = gold ? '#120a02' : '#f3d48c';
+    $('w').style.opacity = 1; $('w').style.top = (960 - sz * .62) + 'px';
+    const drift = 1 + .06 * k(t, t0 + .12, end);
+    $('w').style.transform = `scale(${(1.9 - .9 * eo(u)) * drift})`; $('w').style.filter = `blur(${(1 - u) * 14}px)`;
+    $('w').style.textShadow = gold ? 'none' : '0 0 40px rgba(224,165,38,.35)';
+    // short speed lines on the slam
+    const sl = 1 - k(t, t0, t0 + .18);
+    if (sl > 0) { g.strokeStyle = gold ? `rgba(60,30,0,${.4 * sl})` : `rgba(243,212,140,${.4 * sl})`; g.lineWidth = 3; for (let i = 0; i < 18; i++) { const an = H(i, cur) * Math.PI * 2, r0 = 300 + 200 * (1 - sl), r1 = r0 + 260 * sl; g.beginPath(); g.moveTo(540 + Math.cos(an) * r0, 960 + Math.sin(an) * r0); g.lineTo(540 + Math.cos(an) * r1, 960 + Math.sin(an) * r1); g.stroke(); } }
+    $('n').textContent = cur < 6 ? String(cur + 1).padStart(2, '0') + ' / 06' : ''; $('n').style.color = gold ? 'rgba(18,10,2,.55)' : 'rgba(243,212,140,.6)';
+    $('n').style.top = (960 + sz * .62 + 30) + 'px';
+    document.body.style.transform = u < 1 ? `translate(${(H(1, Math.floor(t * 60)) - .5) * 16 * (1 - u)}px,${(H(2, Math.floor(t * 60)) - .5) * 16 * (1 - u)}px)` : 'none';
+  } else { $('w').style.opacity = 0; $('n').textContent = ''; $('bg').style.background = '#000'; document.body.style.transform = 'none'; }
+  goldDust(g, t, k(t, LOGO, LOGO + .4));
+  // end card
+  const kl = eo(k(t, LOGO, LOGO + .25)); $('grp').style.opacity = t >= LOGO ? 1 : 0; $('grp').style.transform = `scale(${1.5 - .5 * kl})`; $('grp').style.filter = `blur(${(1 - kl) * 10}px)`;
+  const ka = eo(k(t, AR0, AR0 + .4)); $('ar').style.opacity = ka; $('ar').style.transform = `translateY(${(1 - ka) * 22}px)`;
+  const kn = eio(k(t, PB - .1, PB + .45)); $('line').style.width = 640 * kn + 'px'; $('line').style.marginLeft = -320 * kn + 'px';
+  const kp = eo(k(t, PB, PB + .45)); $('pb').style.opacity = kp; $('pb').style.letterSpacing = (28 - 12 * kp) + 'px';
+  alcLockup(t, W0, BEAD0);
+  $('url').style.opacity = eo(k(t, URL0, URL0 + .5)) * .9;
+  $('fade').style.opacity = 1 - k(t, 0, .15) + k(t, TOTAL - .35, TOTAL);
+};
+document.fonts.load('700 100px Plex').then(() => document.fonts.ready).then(() => Promise.all([...document.images].map(i => i.decode().catch(() => 0)))).then(() => { renderAt(0); window.ready = true; });
+</script></body></html>

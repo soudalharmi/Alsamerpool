@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<!-- Idea A «الختم»: a brass stamp slams into red wax and lifts away, leaving the KAHRAB 4SEASON seal in gold leaf;
+     then a second, smaller stamp lands «الكنترول» and its beads drop. ~7 s. Built by scripts/build_fs2.py fs4. -->
+<style>
+@font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-arabic-700-normal.woff2)}
+@font-face{font-family:PlexL;font-weight:400;src:url(assets/ibm-plex-sans-arabic-latin-400-normal.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+#bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 42%,#2a1a10 0%,#120a06 55%,#050302 100%)}
+canvas{position:absolute;inset:0}
+#cam{position:absolute;inset:0}
+.stamp{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff1c2 0%,#e2b457 22%,#a87422 55%,#5a3a0e 100%);
+  box-shadow:inset 0 0 0 14px rgba(90,58,14,.55),inset 0 0 0 30px rgba(255,230,160,.25),inset 0 0 60px rgba(0,0,0,.5)}
+.stamp::after{content:'';position:absolute;left:32%;top:32%;width:36%;height:36%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fbe3a4,#b88430 60%,#4a2f0b);box-shadow:0 0 0 10px rgba(60,38,8,.5)}
+#st1{left:200px;top:470px;width:680px;height:680px}
+#st2{left:330px;top:1140px;width:420px;height:420px}
+#seal{position:absolute;left:540px;top:810px;width:0;height:0}
+#sealIn{position:absolute;left:-460px;top:-460px;width:920px;height:920px}
+#logo{position:absolute;left:180px;top:180px;width:560px;height:560px;filter:drop-shadow(-2px -2px 0 rgba(255,240,200,.55)) drop-shadow(3px 4px 2px rgba(0,0,0,.6))}
+#logo img{width:100%;height:100%}
+#ar{position:absolute;left:0;width:1080px;top:1200px;text-align:center;font:700 74px Plex;color:#e6c27a;text-shadow:0 0 30px rgba(224,165,38,.35)}
+#pb{position:absolute;left:0;width:1080px;top:1050px;text-align:center;font:400 38px PlexL;color:#cfb27a;letter-spacing:16px;direction:ltr}
+#alc{position:absolute;left:540px;top:1350px;width:0;height:0}
+#alcw{position:absolute;left:-210px;top:-196px;width:420px;height:392px}
+#alc svg{display:block;overflow:visible}
+#url{position:absolute;left:0;width:1080px;top:1620px;text-align:center;font:400 34px PlexL;color:#9c8558;letter-spacing:6px;direction:ltr}
+#flash{position:absolute;inset:0;background:#fff3d6;opacity:0;mix-blend-mode:screen}
+#fade{position:absolute;inset:0;background:#000}
+</style></head><body>
+<div id="bg"></div>
+<div id="cam">
+  <canvas id="wax" width="1080" height="1920"></canvas>
+  <div id="seal"><div id="sealIn"><div id="logo"><img src="assets/fs_logo.png"></div></div></div>
+  <div id="ar">كهرب الفورسيزن</div>
+  <div id="pb">POWERED BY</div>
+  <div id="alc"><div id="alcw">%%ALSVG%%</div></div>
+  <div id="url">alcontrol.tech</div>
+  <canvas id="fx" width="1080" height="1920"></canvas>
+  <div class="stamp" id="st1"></div>
+  <div class="stamp" id="st2"></div>
+</div>
+<div id="flash"></div>
+<div id="fade"></div>
+<script src="assets/fs_common.js"></script>
+<script>
+const TOTAL = 7.0; window.TOTAL = TOTAL;
+const HIT1 = .85, LIFT1 = 1.25, AR0 = 1.95, UP = 2.9, PB = 3.35, HIT2 = 3.9, LIFT2 = 4.2, BEAD0 = 4.55, URL0 = 5.6;
+window.EV = { HIT1, LIFT1, AR0, UP, PB, HIT2, LIFT2, BEAD0, BEADS: .11, URL0 };
+const wg = $('wax').getContext('2d'), fg = $('fx').getContext('2d');
+// red wax seal with an irregular rim, drawn around (cx, cy) with radius R
+function wax(cx, cy, R, a) {
+  wg.save(); wg.globalAlpha = a; wg.beginPath();
+  for (let i = 0; i <= 120; i++) { const an = i / 120 * Math.PI * 2, r = R * (1 + .045 * Math.sin(an * 7 + 1) + .03 * Math.sin(an * 13 + 2) + .02 * Math.sin(an * 29)); const x = cx + Math.cos(an) * r, y = cy + Math.sin(an) * r; i ? wg.lineTo(x, y) : wg.moveTo(x, y); }
+  wg.closePath(); wg.shadowColor = 'rgba(0,0,0,.6)'; wg.shadowBlur = 40; wg.shadowOffsetY = 18;
+  const gr = wg.createRadialGradient(cx - R * .3, cy - R * .35, R * .1, cx, cy, R * 1.05); gr.addColorStop(0, '#c4262c'); gr.addColorStop(.6, '#8c1117'); gr.addColorStop(1, '#4a060a');
+  wg.fillStyle = gr; wg.fill(); wg.shadowColor = 'transparent';
+  wg.lineWidth = 10; wg.strokeStyle = 'rgba(40,0,4,.45)'; wg.beginPath(); wg.arc(cx, cy, R * .84, 0, 7); wg.stroke();
+  wg.lineWidth = 4; wg.strokeStyle = 'rgba(255,140,140,.18)'; wg.beginPath(); wg.arc(cx - 2, cy - 3, R * .84, Math.PI * .9, Math.PI * 1.6); wg.stroke();
+  wg.restore();
+}
+// dust puff at a slam
+function puff(t, t0, cx, cy, R, n, col) {
+  const u = k(t, t0, t0 + .7); if (u <= 0 || u >= 1) return;
+  for (let i = 0; i < n; i++) { const an = H(i, t0) * Math.PI * 2, d = R * (1 + eo(u) * (.3 + H(i, 2) * .6)), x = cx + Math.cos(an) * d, y = cy + Math.sin(an) * d * .9;
+    fg.globalAlpha = (1 - u) * .7; fg.fillStyle = col; fg.beginPath(); fg.arc(x, y, 2 + H(i, 3) * 5 * (1 - u * .5), 0, 7); fg.fill(); }
+  fg.globalAlpha = 1;
+}
+// a stamp's fall: big + blurred near the camera, down to its size at the hit, a squash, then it lifts and flies off
+function stamp(el, t, tIn, hit, lift) {
+  if (t < tIn || t > lift + .45) { el.style.opacity = 0; return; }
+  const d = eio(k(t, tIn, hit)), up = eo(k(t, lift, lift + .4));
+  const s = (2.6 - 1.6 * d) * (1 + .9 * up) * (1 - .04 * Math.max(0, 1 - Math.abs(t - hit - .03) / .06));
+  el.style.opacity = 1 - up;
+  el.style.transform = `translateY(${-160 * up}px) scale(${s})`;
+  el.style.filter = `blur(${(1 - d) * 14 + up * 10}px) drop-shadow(0 ${40 * (1 - d) + 10}px ${30 * (1 - d) + 12}px rgba(0,0,0,.7))`;
+}
+window.renderAt = t => {
+  wg.clearRect(0, 0, 1080, 1920); fg.clearRect(0, 0, 1080, 1920);
+  // seal position: centred, then it rises and shrinks for the lockup
+  const kup = eio(k(t, UP, UP + .6)), sy = 810 - 290 * kup, ss = 1 - .3 * kup;
+  if (t >= HIT1) wax(540, sy, 380 * ss * (1 + .04 * Math.max(0, 1 - (t - HIT1) / .15)), 1);
+  $('seal').style.top = sy + 'px'; $('seal').style.transform = `scale(${ss})`;
+  const reveal = k(t, LIFT1 + .05, LIFT1 + .35);
+  $('logo').style.opacity = t >= HIT1 ? .25 + .75 * reveal : 0;
+  $('ar').style.opacity = eo(k(t, AR0, AR0 + .45)) * (1 - k(t, UP, UP + .3));
+  $('ar').style.transform = `translateY(${(1 - eo(k(t, AR0, AR0 + .45))) * 22}px)`;
+  stamp($('st1'), t, .15, HIT1, LIFT1);
+  puff(t, HIT1, 540, 810, 390, 70, '#e8c27a');
+  // POWERED BY, second stamp lands the Al-Control word, then the beads drop
+  const kp = eo(k(t, PB, PB + .5)); $('pb').style.opacity = kp; $('pb').style.letterSpacing = (28 - 12 * kp) + 'px';
+  stamp($('st2'), t, PB + .1, HIT2, LIFT2);
+  alcLockup(t, HIT2, BEAD0, .11, true);
+  $('aw').style.opacity = t >= HIT2 ? .35 + .65 * k(t, LIFT2 + .05, LIFT2 + .3) : 0; $('aw').style.filter = 'none';
+  puff(t, HIT2, 540, 1350, 220, 40, '#e8c27a');
+  $('alcw').style.filter = `drop-shadow(0 0 ${12 * k(t, 5.8, 6.3)}px rgba(224,165,38,.35))`;
+  $('url').style.opacity = eo(k(t, URL0, URL0 + .5)) * .9;
+  // camera shake + flash on both hits
+  const sh = Math.max(0, 1 - (t - HIT1) / .3) * (t >= HIT1) * 1 + Math.max(0, 1 - (t - HIT2) / .25) * (t >= HIT2) * .6;
+  $('cam').style.transform = sh > 0 ? `translate(${(H(1, Math.floor(t * 60)) - .5) * 30 * sh}px,${(H(2, Math.floor(t * 60)) - .5) * 30 * sh}px)` : 'none';
+  $('flash').style.opacity = .2 * Math.max(0, 1 - Math.abs(t - HIT1) / .07) + .2 * Math.max(0, 1 - Math.abs(t - HIT2) / .06);
+  $('fade').style.opacity = 1 - k(t, 0, .2) + k(t, TOTAL - .35, TOTAL);
+};
+document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.decode().catch(() => 0)))).then(() => { renderAt(0); window.ready = true; });
+</script></body></html>
