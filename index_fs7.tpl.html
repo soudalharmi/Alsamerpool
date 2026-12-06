@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<!-- Partner sting, hacker style v3 (from index_fs2): adds a HUD target lock on the KAHRAB mark, a decrypt-scramble for the Arabic name,
+     a rotating HUD ring and scan beam on the Al-Control mark, side data panels, film grain and a CONNECTION CLOSED glitch-out. Base: «كهرب الفورسيزن» (KAHRAB 4SEASON) powered by الكنترول. CRT power-on, attack log and padlock opening, code rain, glitch; ~8.5 s; deterministic renderAt(t).
+     Built from index_fs7.tpl.html by scripts/build_fs2.py fs7 (inlines the Al-Control SVG). -->
+<style>
+@font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-arabic-700-normal.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:clip;background:#000}
+body{position:relative}
+:root{--g:#39ff7a;--gd:#1a7a3c}
+#bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 45%,#03140a 0%,#010603 60%,#000 100%)}
+canvas{position:absolute;inset:0}
+.mono{font-family:'JetBrains Mono',monospace}
+#crt{position:absolute;left:0;top:958px;width:1080px;height:4px;background:#d8ffe6;box-shadow:0 0 30px 8px rgba(57,255,122,.8);opacity:0}
+#log{position:absolute;left:40px;top:0;width:1000px;height:1920px;overflow:hidden;direction:ltr;text-align:left;font:500 25px 'JetBrains Mono',monospace;color:#3fcf72;line-height:38px;white-space:pre;text-shadow:0 0 8px rgba(57,255,122,.4)}
+#log .ok{color:#b8ffd0}
+#lockw{position:absolute;left:540px;top:860px;width:0;height:0}
+#lock{position:absolute;left:-230px;top:-230px;width:460px;height:460px;overflow:visible}
+#pct{position:absolute;left:-300px;width:600px;top:270px;text-align:center;direction:ltr;font:700 64px 'JetBrains Mono',monospace;color:var(--g);text-shadow:0 0 18px rgba(57,255,122,.7)}
+#grant{position:absolute;left:-400px;width:800px;top:265px;text-align:center;direction:ltr;font:800 70px 'JetBrains Mono',monospace;color:#000;background:var(--g);box-shadow:0 0 40px rgba(57,255,122,.6);letter-spacing:4px;opacity:0}
+#grp{position:absolute;left:540px;top:860px;width:0;height:0}
+.lg{position:absolute;left:-430px;top:-430px;width:860px;height:860px}
+.lg img{width:100%;height:100%;display:block}
+.tint{position:absolute;inset:0;-webkit-mask-image:url(assets/fs_logo.png);-webkit-mask-size:100% 100%}
+#ar{position:absolute;left:-540px;width:1080px;top:270px;text-align:center;font:700 70px Plex;color:#e6c27a;text-shadow:0 0 24px rgba(224,165,38,.35)}
+#cmd{position:absolute;left:0;width:1080px;top:1035px;text-align:center;direction:ltr;font:500 38px 'JetBrains Mono',monospace;color:var(--g);text-shadow:0 0 12px rgba(57,255,122,.6);white-space:pre}
+#alc{position:absolute;left:540px;top:1410px;width:0;height:0}
+#alcw{position:absolute;left:-230px;top:-215px;width:460px;height:430px}
+#alc svg{display:block;overflow:visible}
+#alsvg #aw,#alsvg circle,#alsvg #imam,#alsvg #tas,#alsvg #cap{fill:var(--g)}
+#alsvg #thr{stroke:var(--g)}
+#alcw{filter:drop-shadow(0 0 10px rgba(57,255,122,.7)) drop-shadow(0 0 30px rgba(57,255,122,.35))}
+#url{position:absolute;left:0;width:1080px;top:1700px;text-align:center;direction:ltr;font:500 36px 'JetBrains Mono',monospace;color:var(--g);letter-spacing:2px;text-shadow:0 0 10px rgba(57,255,122,.6);white-space:pre}
+#scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 5px);pointer-events:none}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse 90% 75% at 50% 50%,transparent 55%,rgba(0,0,0,.75) 100%)}
+#flash{position:absolute;inset:0;background:var(--g);mix-blend-mode:screen;opacity:0}
+#fade{position:absolute;inset:0;background:#000}
+#hud{position:absolute;left:540px;top:860px;width:0;height:0}
+.br{position:absolute;width:90px;height:90px;border:6px solid var(--g);filter:drop-shadow(0 0 8px rgba(57,255,122,.8))}
+#tl{border-right:0;border-bottom:0}#tr{border-left:0;border-bottom:0}#bl{border-right:0;border-top:0}#brr{border-left:0;border-top:0}
+#tlab{position:absolute;left:-470px;width:940px;top:-500px;direction:ltr;text-align:left;font:600 30px 'JetBrains Mono',monospace;color:var(--g);text-shadow:0 0 10px rgba(57,255,122,.7);white-space:pre}
+#ring2{position:absolute;left:-330px;top:-330px;width:660px;height:660px}
+#beam{position:absolute;left:0;width:1080px;height:6px;background:linear-gradient(90deg,transparent,#c8ffd9,transparent);box-shadow:0 0 30px 10px rgba(57,255,122,.5);opacity:0}
+.side{position:absolute;top:300px;width:200px;direction:ltr;font:500 20px 'JetBrains Mono',monospace;color:rgba(57,255,122,.5);line-height:30px;white-space:pre}
+#sl{left:24px;text-align:left}#sr{right:24px;text-align:right}
+#ok2{position:absolute;left:0;width:1080px;top:1100px;text-align:center;direction:ltr;font:800 34px 'JetBrains Mono',monospace;color:#000;opacity:0}
+#ok2 span{background:var(--g);padding:4px 18px;box-shadow:0 0 30px rgba(57,255,122,.6)}
+#bye{position:absolute;left:0;width:1080px;top:930px;text-align:center;direction:ltr;font:700 54px 'JetBrains Mono',monospace;color:var(--g);text-shadow:0 0 16px rgba(57,255,122,.8);opacity:0}
+#grain{position:absolute;inset:0;opacity:.09;mix-blend-mode:screen}
+</style></head><body>
+<div id="bg"></div>
+<canvas id="rain" width="1080" height="1920"></canvas>
+<div id="log"></div>
+<div id="lockw"><svg id="lock" viewBox="-230 -230 460 460">
+  <circle r="200" fill="none" stroke="#0d3a1d" stroke-width="12"/>
+  <circle id="ring" r="200" fill="none" stroke="#39ff7a" stroke-width="12" stroke-linecap="round" transform="rotate(-90)" style="filter:drop-shadow(0 0 10px #39ff7a)"/>
+  <g id="lk" style="filter:drop-shadow(0 0 14px rgba(57,255,122,.8))">
+    <path id="shk" d="M-62,-10 V-62 A62,62 0 0 1 62,-62 V-10" fill="none" stroke="#39ff7a" stroke-width="22" stroke-linecap="round"/>
+    <rect x="-95" y="-14" width="190" height="150" rx="22" fill="#39ff7a"/>
+    <circle cy="46" r="20" fill="#021006"/><rect x="-8" y="50" width="16" height="44" rx="6" fill="#021006"/>
+  </g></svg>
+  <div id="pct"></div><div id="grant">ACCESS GRANTED</div></div>
+<div id="crt"></div>
+<div id="grp">
+  <div class="lg" id="lgG"><div class="tint" style="background:#ff2bd6"></div></div>
+  <div class="lg" id="lgC"><div class="tint" style="background:#22e6ff"></div></div>
+  <div class="lg" id="lgN"><div class="tint" style="background:var(--g)"></div></div>
+  <div class="lg" id="lgA"><img src="assets/fs_logo.png"></div>
+  <div id="ar"></div>
+</div>
+<div id="hud"><div class="br" id="tl"></div><div class="br" id="tr"></div><div class="br" id="bl"></div><div class="br" id="brr"></div><div id="tlab"></div></div>
+<div id="cmd"></div><div id="ok2"><span>[ CONTROL GRANTED ]</span></div>
+<div id="sl" class="side"></div><div id="sr" class="side"></div>
+<div id="alc"><svg id="ring2" viewBox="-330 -330 660 660"><circle r="300" fill="none" stroke="rgba(57,255,122,.35)" stroke-width="3" stroke-dasharray="6 14"/><circle id="arc" r="270" fill="none" stroke="#39ff7a" stroke-width="5" stroke-dasharray="120 60 30 60 200 80" style="filter:drop-shadow(0 0 8px #39ff7a)"/></svg><div id="alcw">%%ALSVG%%</div></div>
+<div id="beam"></div>
+<div id="url"></div>
+<div id="bye">CONNECTION CLOSED_</div>
+<canvas id="grain" width="270" height="480" style="width:1080px;height:1920px"></canvas>
+<div id="flash"></div>
+<div id="scan"></div>
+<div id="vig"></div>
+<div id="fade"></div>
+<script>
+const TOTAL = 8.5; window.TOTAL = TOTAL;
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), k = (t, a, b) => cl((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - x, 3);
+const $ = id => document.getElementById(id);
+const H = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+// ---- timeline (also read by the sound mix through window.EV) ----
+const CRT = .05, LOG0 = .3, LOG_LPS = 26, LOCK0 = .45, UNLOCK = 1.6, GRANT = 1.68;
+const LOGL = [];
+for (let i = 0; i < 80; i++) {
+  const ad = '0x' + Math.floor(H(i, 1) * 0xffffff).toString(16).toUpperCase().padStart(6, '0');
+  const ops = ['scan port ' + (1000 + Math.floor(H(i, 2) * 8999)), 'bypass firewall', 'inject payload', 'handshake kahrab4season.live', 'crack hash ' + Math.floor(H(i, 3) * 1e8).toString(16), 'route 10.4.' + Math.floor(H(i, 4) * 255) + '.' + Math.floor(H(i, 5) * 255), 'decrypt brand_assets', 'mount /auction/live'];
+  LOGL.push([ad, ops[Math.floor(H(i, 6) * ops.length)], H(i, 7) > .55]);
+}
+const GLITCH1 = 2.35, LOGO_OK = 3.05, AR0 = 3.05, AR_CPS = 12, AR = 'كهرب الفورسيزن';
+const CMD0 = 4.15, CMD = '> powered_by --al-control', CMD_CPS = 26;
+const GLITCH2 = 5.05, W0 = 5.15, BEAD0 = 5.55, BEADS = .11, URL0 = 6.75, URL = 'alcontrol.tech', URL_CPS = 18;
+window.EV = { CRT, LOG0, LOG_LPS, LOCK0, UNLOCK, GRANT, GLITCH1, LOGO_OK, AR0, AR_CPS, AR, CMD0, CMD, CMD_CPS, GLITCH2, W0, BEAD0, BEADS, URL0, URL, URL_CPS };
+// ---- code rain (digits, latin, a few Arabic letters) ----
+const CH = '01アイ٠١٢٣٤٥٦٧٨٩ابتثجحخدذرزسشصضطظعغفقكلمنهوي$#%&*+=<>{}[]'.split('').filter(c => !'アイ'.includes(c));
+const g = $('rain').getContext('2d'), COLS = 36, CW = 30;
+function rain(t, a) {
+  g.clearRect(0, 0, 1080, 1920); g.font = '500 26px "JetBrains Mono", monospace'; g.textAlign = 'center';
+  for (let c = 0; c < COLS; c++) {
+    const sp = 260 + H(c, 1) * 520, len = 10 + Math.floor(H(c, 2) * 18), off = H(c, 3) * 2600;
+    const head = ((t * sp + off) % 2600) - 300;
+    for (let i = 0; i < len; i++) {
+      const y = head - i * CW; if (y < -30 || y > 1950) continue;
+      const row = Math.floor(y / CW), ch = CH[Math.floor(H(c * 31 + row, Math.floor(t * 9 + H(c, row) * 9)) * CH.length)];
+      const f = 1 - i / len;
+      g.fillStyle = i === 0 ? `rgba(210,255,225,${a * .9})` : `rgba(57,255,122,${a * f * .55})`;
+      g.fillText(ch, c * CW + 15, y);
+    }
+  }
+}
+const typed = (t, t0, s, cps) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps)));
+const cursor = t => (Math.floor(t * 3.2) % 2 ? '█' : ' ');
+function glitchAmt(t) { return Math.max(1 - Math.abs(t - GLITCH1 - .3) / .35, 0) + Math.max(1 - Math.abs(t - GLITCH2 - .1) / .2, 0) * .8 + Math.max(1 - Math.abs(t - 8.0) / .15, 0); }
+window.renderAt = t => {
+  // rain: strong behind the terminal, dims once the logos are on
+  rain(t, .85 * k(t, 0, .4) * (1 - .6 * k(t, 2.4, 3.2)));
+  // ---- opening: CRT switches on, attack log scrolls, the lock fills up and opens ----
+  const kc = k(t, CRT, CRT + .22);
+  $('crt').style.opacity = t < CRT ? 0 : 1 - k(t, CRT + .16, CRT + .3);
+  $('crt').style.transform = `scaleX(${eo(kc)}) scaleY(${1 + 60 * k(t, CRT + .14, CRT + .26)})`;
+  const nl = Math.max(0, Math.floor((t - LOG0) * LOG_LPS)), first = Math.max(0, nl - 50);
+  let lh = '';
+  for (let i = first; i < Math.min(nl, LOGL.length); i++) { const [ad, op, ok] = LOGL[i]; lh += `${ad}  ${op.padEnd(30, '.')} ${ok ? '<span class="ok">[ OK ]</span>' : '[DONE]'}\n`; }
+  $('log').innerHTML = lh;
+  $('log').style.transform = `translateY(${1880 - Math.min(nl, LOGL.length) * 38}px)`;
+  $('log').style.opacity = t < LOG0 ? 0 : (.55 - .4 * k(t, UNLOCK, 2.3)) * (1 - k(t, 2.3, 2.7));
+  const kl = eo(k(t, LOCK0, LOCK0 + .3)), prog = k(t, LOCK0 + .1, UNLOCK);
+  const R = $('ring'), C = 2 * Math.PI * 200; R.style.strokeDasharray = C; R.style.strokeDashoffset = C * (1 - eo(prog));
+  $('shk').style.transform = `translateY(${-46 * eo(k(t, UNLOCK, UNLOCK + .18))}px)`;
+  const kout = k(t, 2.2, 2.45);
+  $('lockw').style.opacity = t < LOCK0 ? 0 : kl * (1 - kout);
+  $('lockw').style.transform = `scale(${1.25 * (.85 + .15 * kl) * (1 + .5 * kout)})`;
+  $('pct').textContent = t < GRANT ? String(Math.floor(eo(prog) * 100)).padStart(2, ' ') + '%' : '';
+  $('grant').style.opacity = t >= GRANT ? (Math.floor((t - GRANT) * 12) % 2 && t < GRANT + .35 ? .2 : 1) : 0;
+  // ---- partner logo: glitch in green/cyan/magenta, then resolve to its own gold ----
+  const on = t >= GLITCH1, ga = glitchAmt(t), res = eo(k(t, GLITCH1 + .35, LOGO_OK + .1));
+  const slice = (el, seed, dx) => {
+    if (!on) { el.style.opacity = 0; return; }
+    const st = Math.floor(t * 24), cuts = [];
+    for (let i = 0; i < 6; i++) { const y0 = H(seed + i, st) * 100, h = 3 + H(seed + i + 9, st) * 12; cuts.push([y0, Math.min(100, y0 + h)]); }
+    el.style.clipPath = ga > .05 ? `polygon(${cuts.map(([a, b]) => `0 ${a}%,100% ${a}%,100% ${b}%,0 ${b}%,0 ${a}%`).join(',')})` : 'none';
+    el.style.transform = `translateX(${dx * ga + (H(seed, st) - .5) * 40 * ga}px)`;
+  };
+  slice($('lgG'), 3, -18); slice($('lgC'), 7, 18);
+  $('lgG').style.opacity = on ? ga * .9 : 0; $('lgC').style.opacity = on ? ga * .9 : 0;
+  $('lgN').style.opacity = on ? (1 - res) * (.6 + .4 * H(9, Math.floor(t * 30))) : 0;
+  $('lgN').style.transform = `translateX(${(H(4, Math.floor(t * 24)) - .5) * 30 * ga}px)`;
+  $('lgA').style.opacity = on ? res : 0;
+  // scale: the logo arrives big and settles, then moves up for the lockup
+  const kup = eo(k(t, 3.95, 4.6));
+  $('grp').style.transform = `translateY(${-250 * kup}px) scale(${(1.06 - .06 * eo(k(t, GLITCH1, 3.3))) * (1 - .22 * kup)})`;
+  // Arabic name typed out, with a cursor
+  // decrypt-scramble: random letters that lock into the name from right to left
+  const SCR = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', nL = AR.length, rv = k(t, AR0 + .1, AR0 + .85) * nL;
+  let arS = ''; for (let i = 0; i < nL; i++) arS += (AR[i] === ' ' || i < rv) ? AR[i] : SCR[Math.floor(H(i, Math.floor(t * 20)) * SCR.length)];
+  $('ar').textContent = t >= AR0 ? arS : ''; $('ar').style.color = rv >= nL ? '#e6c27a' : '#7dffaa';
+  // ---- command line, then the Al-Control mark ----
+  const ct = typed(t, CMD0, CMD, CMD_CPS);
+  $('cmd').textContent = t >= CMD0 ? ct + (ct.length < CMD.length || t < GLITCH2 ? cursor(t) : ' ') : '';
+  const alOn = t >= W0;
+  $('alc').style.opacity = alOn ? 1 : 0;
+  const kw = eo(k(t, W0, W0 + .45)), flick = t < W0 + .45 ? (H(5, Math.floor(t * 30)) > .35 ? 1 : .25) : 1;
+  $('aw').style.opacity = kw * flick;
+  $('alcw').style.transform = `translateX(${(H(6, Math.floor(t * 24)) - .5) * 26 * Math.max(1 - Math.abs(t - GLITCH2 - .1) / .2, 0)}px)`;
+  const th = $('thr'), L = th.getTotalLength(); th.style.strokeDasharray = L; th.style.opacity = t > W0 + .25 ? 1 : 0; th.style.strokeDashoffset = L * (1 - eo(k(t, W0 + .25, BEAD0 + .05)));
+  const back = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  for (let i = 0; i < 7; i++) { const u = k(t, BEAD0 + i * BEADS, BEAD0 + i * BEADS + .2); const b = $('b' + i); b.style.opacity = u > 0 ? 1 : 0; b.style.transform = `translateY(${-70 * (1 - back(u))}px)`; }
+  const ut = k(t, BEAD0 + 7 * BEADS + .02, BEAD0 + 7 * BEADS + .32); $('tg').style.opacity = ut > 0 ? 1 : 0; $('tg').style.transform = `translateY(${-90 * (1 - back(ut))}px)`;
+  const ut2 = typed(t, URL0, URL, URL_CPS); $('url').textContent = t >= URL0 ? ut2 + cursor(t) : '';
+  // HUD target lock on the KAHRAB mark: brackets fly in from the corners and close on it
+  const kh = eo(k(t, GLITCH1 + .1, GLITCH1 + .55)), hOut = k(t, 3.85, 4.1), hd = 820 - 380 * kh;
+  $('hud').style.opacity = t < GLITCH1 + .1 ? 0 : (1 - hOut) * (t < LOGO_OK + .2 && Math.floor(t * 14) % 2 ? .5 : 1);
+  [['tl', -1, -1], ['tr', 1, -1], ['bl', -1, 1], ['brr', 1, 1]].forEach(([id, sx, sy]) => { const e = $(id); e.style.left = (sx * hd * .62 - 45) + 'px'; e.style.top = (sy * hd * .5 - 45) + 'px'; });
+  $('tlab').textContent = t < GLITCH1 + .1 ? '' : `TARGET: KAHRAB_4SEASON   ${t > LOGO_OK ? 'LOCKED' : 'TRACKING' + '.'.repeat(Math.floor(t * 6) % 4)}`;
+  $('tlab').style.top = (-hd * .5 - 70) + 'px';
+  // side data panels
+  const pan = s0 => { let o = ''; for (let i = 0; i < 26; i++) o += (H(i + s0, Math.floor(t * 8)) * 0xffff | 0).toString(16).toUpperCase().padStart(4, '0') + ' ' + (H(i + s0 + 50, Math.floor(t * 8)) * 0xffff | 0).toString(16).toUpperCase().padStart(4, '0') + '\n'; return o; };
+  const sa = k(t, .4, .9) * (1 - .5 * k(t, 2.4, 3.2)) * (1 - k(t, 8.0, 8.2));
+  $('sl').textContent = pan(0); $('sr').textContent = pan(100); $('sl').style.opacity = sa; $('sr').style.opacity = sa;
+  // CONTROL GRANTED after the command
+  const kg = k(t, CMD0 + CMD.length / CMD_CPS + .05, CMD0 + CMD.length / CMD_CPS + .2);
+  $('ok2').style.opacity = kg * (Math.floor(t * 12) % 2 && t < CMD0 + CMD.length / CMD_CPS + .4 ? .3 : 1) * (1 - k(t, 7.9, 8.05));
+  $('cmd').style.top = '1030px';
+  // rotating HUD ring + scan beam on the Al-Control mark
+  const kr = eo(k(t, W0, W0 + .5));
+  $('ring2').style.opacity = kr * (1 - k(t, 7.9, 8.05)); $('ring2').style.transform = `scale(${.6 + .25 * kr}) rotate(${t * 40}deg)`;
+  $('arc').style.transform = `rotate(${-t * 90}deg)`;
+  const kb = k(t, W0 - .05, W0 + .55); $('beam').style.opacity = kb > 0 && kb < 1 ? 1 : 0; $('beam').style.top = (1210 + 400 * kb) + 'px';
+  // grain
+  const gg = $('grain').getContext('2d'), id = gg.createImageData(270, 480); for (let i = 0; i < id.data.length; i += 4) { const v = H(i, Math.floor(t * 30)) * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } gg.putImageData(id, 0, 0);
+  // glitch-out
+  const kq = k(t, 7.95, 8.05); $('bye').style.opacity = t > 7.95 && t < 8.35 ? (Math.floor(t * 20) % 2 ? .6 : 1) : 0;
+  ['grp', 'alc', 'url', 'cmd'].forEach(i => $(i).style.visibility = t > 8.0 ? 'hidden' : 'visible');
+  // flashes on the two glitches, scanline roll, in/out
+  $('flash').style.opacity = .22 * Math.max(1 - Math.abs(t - GLITCH1 - .05) / .08, 0) + .18 * Math.max(1 - Math.abs(t - GLITCH2) / .07, 0);
+  $('scan').style.transform = `translateY(${(t * 40) % 5}px)`;
+  document.body.style.transform = ga > .3 ? `translateX(${(H(8, Math.floor(t * 30)) - .5) * 14 * ga}px)` : 'none';
+  $('fade').style.opacity = 1 - k(t, 0, .15) + k(t, 8.3, 8.5);
+};
+document.fonts.load('500 30px "JetBrains Mono"').then(() => document.fonts.ready).then(() => Promise.all([...document.images].map(i => i.decode().catch(() => 0)))).then(() => { renderAt(0); window.ready = true; });
+</script></body></html>
