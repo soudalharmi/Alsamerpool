@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<!-- Partner sting v2, hacker style: «كهرب الفورسيزن» (KAHRAB 4SEASON) powered by الكنترول. Terminal, code rain, glitch; ~8.5 s; deterministic renderAt(t).
+<!-- Partner sting v2, hacker style: «كهرب الفورسيزن» (KAHRAB 4SEASON) powered by الكنترول. CRT power-on, attack log and padlock opening, code rain, glitch; ~8.5 s; deterministic renderAt(t).
      Built from index_fs2.tpl.html by scripts/build_fs2.py (inlines the Al-Control SVG). -->
 <style>
 @font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-arabic-700-normal.woff2)}
@@ -9,9 +9,13 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
 #bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 45%,#03140a 0%,#010603 60%,#000 100%)}
 canvas{position:absolute;inset:0}
 .mono{font-family:'JetBrains Mono',monospace}
-#term{position:absolute;left:70px;top:700px;width:940px;direction:ltr;text-align:left;font:500 40px 'JetBrains Mono',monospace;color:var(--g);line-height:1.6;text-shadow:0 0 12px rgba(57,255,122,.55);white-space:pre}
-#term .dim{color:#5fae7c}
-#term .ok{color:#000;background:var(--g);padding:0 10px}
+#crt{position:absolute;left:0;top:958px;width:1080px;height:4px;background:#d8ffe6;box-shadow:0 0 30px 8px rgba(57,255,122,.8);opacity:0}
+#log{position:absolute;left:40px;top:0;width:1000px;height:1920px;overflow:hidden;direction:ltr;text-align:left;font:500 25px 'JetBrains Mono',monospace;color:#3fcf72;line-height:38px;white-space:pre;text-shadow:0 0 8px rgba(57,255,122,.4)}
+#log .ok{color:#b8ffd0}
+#lockw{position:absolute;left:540px;top:860px;width:0;height:0}
+#lock{position:absolute;left:-230px;top:-230px;width:460px;height:460px;overflow:visible}
+#pct{position:absolute;left:-300px;width:600px;top:270px;text-align:center;direction:ltr;font:700 64px 'JetBrains Mono',monospace;color:var(--g);text-shadow:0 0 18px rgba(57,255,122,.7)}
+#grant{position:absolute;left:-400px;width:800px;top:265px;text-align:center;direction:ltr;font:800 70px 'JetBrains Mono',monospace;color:#000;background:var(--g);box-shadow:0 0 40px rgba(57,255,122,.6);letter-spacing:4px;opacity:0}
 #grp{position:absolute;left:540px;top:860px;width:0;height:0}
 .lg{position:absolute;left:-430px;top:-430px;width:860px;height:860px}
 .lg img{width:100%;height:100%;display:block}
@@ -32,7 +36,17 @@ canvas{position:absolute;inset:0}
 </style></head><body>
 <div id="bg"></div>
 <canvas id="rain" width="1080" height="1920"></canvas>
-<div id="term"></div>
+<div id="log"></div>
+<div id="lockw"><svg id="lock" viewBox="-230 -230 460 460">
+  <circle r="200" fill="none" stroke="#0d3a1d" stroke-width="12"/>
+  <circle id="ring" r="200" fill="none" stroke="#39ff7a" stroke-width="12" stroke-linecap="round" transform="rotate(-90)" style="filter:drop-shadow(0 0 10px #39ff7a)"/>
+  <g id="lk" style="filter:drop-shadow(0 0 14px rgba(57,255,122,.8))">
+    <path id="shk" d="M-62,-10 V-62 A62,62 0 0 1 62,-62 V-10" fill="none" stroke="#39ff7a" stroke-width="22" stroke-linecap="round"/>
+    <rect x="-95" y="-14" width="190" height="150" rx="22" fill="#39ff7a"/>
+    <circle cy="46" r="20" fill="#021006"/><rect x="-8" y="50" width="16" height="44" rx="6" fill="#021006"/>
+  </g></svg>
+  <div id="pct"></div><div id="grant">ACCESS GRANTED</div></div>
+<div id="crt"></div>
 <div id="grp">
   <div class="lg" id="lgG"><div class="tint" style="background:#ff2bd6"></div></div>
   <div class="lg" id="lgC"><div class="tint" style="background:#22e6ff"></div></div>
@@ -54,15 +68,17 @@ const eo = x => 1 - Math.pow(1 - x, 3);
 const $ = id => document.getElementById(id);
 const H = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 // ---- timeline (also read by the sound mix through window.EV) ----
-const LINES = [
-  { t: .25, s: '> ssh root@kahrab4season.live', cps: 34 },
-  { t: 1.25, s: '> decrypt --brand ', cps: 40, bar: [1.7, 2.25] },
-  { t: 2.3, s: 'ACCESS GRANTED', ok: 1 },
-];
+const CRT = .05, LOG0 = .3, LOG_LPS = 26, LOCK0 = .45, UNLOCK = 1.6, GRANT = 1.68;
+const LOGL = [];
+for (let i = 0; i < 80; i++) {
+  const ad = '0x' + Math.floor(H(i, 1) * 0xffffff).toString(16).toUpperCase().padStart(6, '0');
+  const ops = ['scan port ' + (1000 + Math.floor(H(i, 2) * 8999)), 'bypass firewall', 'inject payload', 'handshake kahrab4season.live', 'crack hash ' + Math.floor(H(i, 3) * 1e8).toString(16), 'route 10.4.' + Math.floor(H(i, 4) * 255) + '.' + Math.floor(H(i, 5) * 255), 'decrypt brand_assets', 'mount /auction/live'];
+  LOGL.push([ad, ops[Math.floor(H(i, 6) * ops.length)], H(i, 7) > .55]);
+}
 const GLITCH1 = 2.35, LOGO_OK = 3.05, AR0 = 3.05, AR_CPS = 12, AR = 'كهرب الفورسيزن';
 const CMD0 = 4.15, CMD = '> powered_by --al-control', CMD_CPS = 26;
 const GLITCH2 = 5.05, W0 = 5.15, BEAD0 = 5.55, BEADS = .11, URL0 = 6.75, URL = 'alcontrol.tech', URL_CPS = 18;
-window.EV = { LINES, GLITCH1, LOGO_OK, AR0, AR_CPS, AR, CMD0, CMD, CMD_CPS, GLITCH2, W0, BEAD0, BEADS, URL0, URL, URL_CPS };
+window.EV = { CRT, LOG0, LOG_LPS, LOCK0, UNLOCK, GRANT, GLITCH1, LOGO_OK, AR0, AR_CPS, AR, CMD0, CMD, CMD_CPS, GLITCH2, W0, BEAD0, BEADS, URL0, URL, URL_CPS };
 // ---- code rain (digits, latin, a few Arabic letters) ----
 const CH = '01アイ٠١٢٣٤٥٦٧٨٩ابتثجحخدذرزسشصضطظعغفقكلمنهوي$#%&*+=<>{}[]'.split('').filter(c => !'アイ'.includes(c));
 const g = $('rain').getContext('2d'), COLS = 36, CW = 30;
@@ -86,20 +102,24 @@ function glitchAmt(t) { return Math.max(1 - Math.abs(t - GLITCH1 - .3) / .35, 0)
 window.renderAt = t => {
   // rain: strong behind the terminal, dims once the logos are on
   rain(t, .85 * k(t, 0, .4) * (1 - .6 * k(t, 2.4, 3.2)));
-  // ---- terminal lines ----
-  let html = '';
-  for (const L of LINES) {
-    if (t < L.t) break;
-    if (L.ok) { html += (Math.floor((t - L.t) * 10) % 2 && t < L.t + .5 ? '' : '<span class="ok">ACCESS GRANTED</span>') + '\n'; continue; }
-    let s = typed(t, L.t, L.s, L.cps);
-    if (L.bar && t >= L.bar[0]) { const p = k(t, L.bar[0], L.bar[1]); const n = Math.round(p * 12); s += '[' + '█'.repeat(n) + '░'.repeat(12 - n) + '] ' + String(Math.round(p * 100)).padStart(3) + '%'; }
-    const last = LINES.indexOf(L) === LINES.length - 1 || t < LINES[LINES.indexOf(L) + 1].t;
-    html += s.replace(/&/g, '&amp;').replace(/</g, '&lt;') + (last ? cursor(t) : '') + '\n';
-  }
-  if (t < .25) html = cursor(t);
-  $('term').innerHTML = html;
-  // the terminal slides up and fades as the logo decrypts
-  const ku = k(t, 2.45, 3.0); $('term').style.opacity = 1 - ku; $('term').style.transform = `translateY(${-60 * ku}px)`;
+  // ---- opening: CRT switches on, attack log scrolls, the lock fills up and opens ----
+  const kc = k(t, CRT, CRT + .22);
+  $('crt').style.opacity = t < CRT ? 0 : 1 - k(t, CRT + .16, CRT + .3);
+  $('crt').style.transform = `scaleX(${eo(kc)}) scaleY(${1 + 60 * k(t, CRT + .14, CRT + .26)})`;
+  const nl = Math.max(0, Math.floor((t - LOG0) * LOG_LPS)), first = Math.max(0, nl - 50);
+  let lh = '';
+  for (let i = first; i < Math.min(nl, LOGL.length); i++) { const [ad, op, ok] = LOGL[i]; lh += `${ad}  ${op.padEnd(30, '.')} ${ok ? '<span class="ok">[ OK ]</span>' : '[DONE]'}\n`; }
+  $('log').innerHTML = lh;
+  $('log').style.transform = `translateY(${1880 - Math.min(nl, LOGL.length) * 38}px)`;
+  $('log').style.opacity = t < LOG0 ? 0 : (.55 - .4 * k(t, UNLOCK, 2.3)) * (1 - k(t, 2.3, 2.7));
+  const kl = eo(k(t, LOCK0, LOCK0 + .3)), prog = k(t, LOCK0 + .1, UNLOCK);
+  const R = $('ring'), C = 2 * Math.PI * 200; R.style.strokeDasharray = C; R.style.strokeDashoffset = C * (1 - eo(prog));
+  $('shk').style.transform = `translateY(${-46 * eo(k(t, UNLOCK, UNLOCK + .18))}px)`;
+  const kout = k(t, 2.2, 2.45);
+  $('lockw').style.opacity = t < LOCK0 ? 0 : kl * (1 - kout);
+  $('lockw').style.transform = `scale(${1.25 * (.85 + .15 * kl) * (1 + .5 * kout)})`;
+  $('pct').textContent = t < GRANT ? String(Math.floor(eo(prog) * 100)).padStart(2, ' ') + '%' : '';
+  $('grant').style.opacity = t >= GRANT ? (Math.floor((t - GRANT) * 12) % 2 && t < GRANT + .35 ? .2 : 1) : 0;
   // ---- partner logo: glitch in green/cyan/magenta, then resolve to its own gold ----
   const on = t >= GLITCH1, ga = glitchAmt(t), res = eo(k(t, GLITCH1 + .35, LOGO_OK + .1));
   const slice = (el, seed, dx) => {

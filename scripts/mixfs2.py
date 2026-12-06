@@ -1,6 +1,6 @@
-"""Sound for the hacker-style 4Season sting (index_fs2.html). No music: soft key clicks for every typed character,
+"""Sound for the hacker-style 4Season sting (index_fs2.html). No music: a CRT thump, log ticks, a lock clack, soft key clicks for typed text,
 a quiet two-note 'granted' beep, short digital glitches, low sub hits, bead clicks as the Al-Control beads drop,
-and Khalifa's line. Timing from out/beats_fs2.json. python3 scripts/mixfs2.py -> out/mixfs2.wav"""
+and Khalifa's line pitched down and processed into a masked 'hacker' voice (sounds/fs/*_hack.wav). Timing from out/beats_fs2.json. python3 scripts/mixfs2.py -> out/mixfs2.wav"""
 import json, os, subprocess, numpy as np
 import mix as M
 ROOT = M.ROOT; SR = M.SR
@@ -22,10 +22,13 @@ def glitch(d, g):  # bit-crushed, gated noise, kept below 3 kHz so it is not har
 def bead(pitch):
     n = int(0.09 * SR); tt = np.arange(n) / SR
     return 0.32 * M.hp(M.lp(rng.standard_normal(n), 5200), 900) * np.exp(-tt / 0.006) + 0.18 * np.sin(2 * np.pi * pitch * tt) * np.exp(-tt / 0.018)
-L = E["LINES"]
-typing(L[0]["t"], L[0]["s"], L[0]["cps"]); typing(L[1]["t"], L[1]["s"], L[1]["cps"])
-for i in range(12): M.place(sfx, beep(520, .03, .05), L[1]["bar"][0] + i * (L[1]["bar"][1] - L[1]["bar"][0]) / 12)  # progress ticks
-M.place(sfx, beep(392, .09, .16), L[2]["t"]); M.place(sfx, beep(587, .14, .16), L[2]["t"] + .1)          # ACCESS GRANTED
+# opening: CRT thump, the attack log ticking past, the lock filling, a clack as it opens, then the granted beeps
+M.place(sfx, M.make("sub"), E["CRT"], .3)
+n_log = int((E["UNLOCK"] - E["LOG0"]) * 13)
+for i in range(n_log): M.place(sfx, key(), E["LOG0"] + i / 13 + rng.uniform(0, .02), .55, pan=rng.uniform(-.3, .3))
+for i in range(10): M.place(sfx, beep(480 + i * 18, .025, .04), E["LOCK0"] + .1 + i * (E["UNLOCK"] - E["LOCK0"] - .1) / 10)
+M.place(sfx, bead(300), E["UNLOCK"] + .05, 1.4); M.place(sfx, bead(220), E["UNLOCK"] + .1, 1.0)
+M.place(sfx, beep(392, .09, .16), E["GRANT"]); M.place(sfx, beep(587, .14, .16), E["GRANT"] + .1)
 M.place(sfx, glitch(.6, .32), E["GLITCH1"]); M.place(sfx, M.make("sub"), E["LOGO_OK"] - .05, .45)
 typing(E["AR0"], E["AR"], E["AR_CPS"], .8); typing(E["CMD0"], E["CMD"], E["CMD_CPS"])
 M.place(sfx, glitch(.3, .26), E["GLITCH2"] - .05); M.place(sfx, M.make("sub"), E["W0"], .35)
@@ -33,8 +36,8 @@ for i in range(7): M.place(sfx, bead(620 + 35 * i + rng.uniform(-20, 20)), E["BE
 M.place(sfx, bead(430), E["BEAD0"] + 7 * E["BEADS"] + .14, 1.1)
 typing(E["URL0"], E["URL"], E["URL_CPS"], .8)
 M.place(sfx, glitch(.35, .2), 7.85)
-M.place(vo, M.load(os.path.join(ROOT, "sounds/fs/a.wav")), E["AR0"] - .05, 1.0)   # «كهرب الفور سيزن» as the Arabic name types
-M.place(vo, M.load(os.path.join(ROOT, "sounds/fs/b.wav")), E["W0"] - .09, 1.0)    # «بإدارة الكنترول» as the Al-Control mark lands
+M.place(vo, M.load(os.path.join(ROOT, "sounds/fs/a_hack.wav")), E["AR0"] - .05, 1.0)   # «كهرب الفور سيزن» as the Arabic name types
+M.place(vo, M.load(os.path.join(ROOT, "sounds/fs/b_hack.wav")), E["W0"] - .09, 1.0)    # «بإدارة الكنترول» as the Al-Control mark lands
 mix = np.tanh((vo + sfx) * 0.9) / 0.9
 M.save(os.path.join(ROOT, "out/mixfs2_raw.wav"), mix)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(ROOT, "out/mixfs2_raw.wav"), "-af", "loudnorm=I=-14:TP=-1.0:LRA=9", "-ar", str(SR), os.path.join(ROOT, "out/mixfs2.wav")], check=True)
