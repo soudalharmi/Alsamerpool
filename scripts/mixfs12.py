@@ -25,9 +25,9 @@ M.place(sfx, drum(52, 1.8, .8), E["LOGO"]); M.place(sfx, M.make("sub"), E["LOGO"
 M.place(sfx, M.make("sub"), E["W0"], .3)
 for i in range(7): M.place(sfx, bead(620 + 35 * i + rng.uniform(-20, 20)), E["BEAD0"] + i * E["BEADS"] + .12, .9, pan=(i - 3) * .04)
 M.place(sfx, bead(430), E["BEAD0"] + 7 * E["BEADS"] + .16, 1.1)
-M.place(vo, M.load(os.path.join(ROOT, "sounds/fs/bq_a.wav")), E["LOGO"] + .1, 1.0)   # «مزاد البيرق» as the mark lands
-M.place(vo, M.load(os.path.join(ROOT, "sounds/fs/bq_b.wav")), E["W0"] - .03, 1.0)    # «بإدارة الكنترول» as the Al-Control mark lands
+M.place(vo, M.load(os.path.join(ROOT, os.environ.get("VA", "sounds/fs/bq_a.wav"))), E["LOGO"] + .1, 1.0)   # «مزاد البيرق» as the mark lands
+M.place(vo, M.load(os.path.join(ROOT, os.environ.get("VB", "sounds/fs/bq_b.wav"))), E["W0"] - .03, 1.0)    # «بإدارة الكنترول» as the Al-Control mark lands
 mix = np.tanh((vo + sfx) * 0.9) / 0.9
 M.save(os.path.join(ROOT, "out/mixfs12_raw.wav"), mix)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(ROOT, "out/mixfs12_raw.wav"), "-af", "loudnorm=I=-14:TP=-1.0:LRA=9", "-ar", str(SR), os.path.join(ROOT, "out/mixfs12.wav")], check=True)
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(ROOT, "out/mixfs12_raw.wav"), "-af", "loudnorm=I=-14:TP=-1.0:LRA=9", "-ar", str(SR), os.path.join(ROOT, os.environ.get("OUTW", "out/mixfs12.wav"))], check=True)
 print("mixfs12 ok")
