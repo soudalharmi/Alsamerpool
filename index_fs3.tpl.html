@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<!-- Partner sting v3 «كهرب لكل المواسم»: a strand of amber beads passes through the four seasons (one bead clicks forward each
+     season), the seasons melt into gold, the KAHRAB 4SEASON mark, then POWERED BY الكنترول with its beads dropping. ~9.5 s.
+     Built from index_fs3.tpl.html by scripts/build_fs2.py fs3 (inlines the Al-Control SVG). -->
+<style>
+@font-face{font-family:Plex;font-weight:400;src:url(assets/ibm-plex-sans-arabic-arabic-400-normal.woff2)}
+@font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-arabic-700-normal.woff2)}
+@font-face{font-family:PlexL;font-weight:400;src:url(assets/ibm-plex-sans-arabic-latin-400-normal.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+canvas{position:absolute;inset:0}
+#season{position:absolute;left:0;width:1080px;top:1180px;text-align:center}
+#sAr{font:700 120px Plex;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+#sEn{font:400 32px PlexL;color:rgba(255,255,255,.75);letter-spacing:22px;direction:ltr;margin-top:-6px}
+#tag{position:absolute;left:0;width:1080px;top:1170px;text-align:center;font:700 86px Plex;color:#f0cf86;text-shadow:0 0 30px rgba(224,165,38,.4)}
+#grp{position:absolute;left:540px;top:880px;width:0;height:0}
+.lg{position:absolute;left:-460px;top:-460px;width:920px;height:920px}
+.lg img{width:100%;height:100%;display:block}
+.shine{position:absolute;inset:0;-webkit-mask-image:url(assets/fs_logo.png);-webkit-mask-size:100% 100%;mix-blend-mode:screen}
+#ar{position:absolute;left:-540px;width:1080px;top:290px;text-align:center;font:700 72px Plex;color:#e6c27a;text-shadow:0 0 30px rgba(224,165,38,.35)}
+#line{position:absolute;left:540px;top:985px;height:2px;width:0;background:linear-gradient(90deg,transparent,#e0b45c,transparent)}
+#pb{position:absolute;left:0;width:1080px;top:1015px;text-align:center;font:400 40px PlexL;color:#cfb27a;letter-spacing:18px;direction:ltr}
+#alc{position:absolute;left:540px;top:1325px;width:0;height:0}
+#alcw{position:absolute;left:-230px;top:-215px;width:460px;height:430px}
+#alc svg{display:block;overflow:visible}
+#url{position:absolute;left:0;width:1080px;top:1590px;text-align:center;font:400 34px PlexL;color:#9c8558;letter-spacing:6px;direction:ltr}
+#flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#fff3d0,rgba(255,200,100,0) 70%);opacity:0}
+#fade{position:absolute;inset:0;background:#000}
+</style></head><body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<div id="season"><div id="sAr"></div><div id="sEn"></div></div>
+<div id="tag">كهرب.. لكل المواسم</div>
+<div id="grp">
+  <div class="lg" id="icon"><img src="assets/fs_logo.png"></div>
+  <div class="lg" id="word"><img src="assets/fs_logo.png"></div>
+  <div class="lg" id="sub"><img src="assets/fs_logo.png"></div>
+  <div class="lg"><div class="shine" id="sh"></div></div>
+  <div id="ar">كهرب الفورسيزن</div>
+</div>
+<div id="line"></div>
+<div id="pb">POWERED BY</div>
+<div id="alc"><div id="alcw">%%ALSVG%%</div></div>
+<div id="url">alcontrol.tech</div>
+<div id="flash"></div>
+<div id="fade"></div>
+<script>
+const TOTAL = 9.5; window.TOTAL = TOTAL;
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), k = (t, a, b) => cl((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - x, 3), eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const $ = id => document.getElementById(id);
+const H = (a, b = 0) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+// ---- timeline (read by the sound mix through window.EV) ----
+const SD = .95, S0 = .1;                      // four seasons, SD each, starting at S0
+const GOLD = S0 + 4 * SD;                     // 3.9: seasons melt into gold, tagline
+const LOGO = 4.75, AR0 = 5.75, UP = 6.35, PB = 6.75, W0 = 7.0, BEAD0 = 7.45, BEADS = .11, URL0 = 8.55;
+window.EV = { SD, S0, GOLD, LOGO, AR0, UP, PB, W0, BEAD0, BEADS, URL0 };
+const SEAS = [
+  { ar: 'شتاء', en: 'WINTER', top: '#0d1c33', bot: '#03060d', tint: 'rgba(140,190,255,.30)' },
+  { ar: 'ربيع', en: 'SPRING', top: '#173a22', bot: '#050c06', tint: 'rgba(255,170,210,.20)' },
+  { ar: 'صيف', en: 'SUMMER', top: '#5a2a08', bot: '#120602', tint: 'rgba(255,200,90,.28)' },
+  { ar: 'خريف', en: 'AUTUMN', top: '#3a1408', bot: '#0c0402', tint: 'rgba(255,110,40,.25)' },
+];
+const g = $('cv').getContext('2d');
+const hex = s => typeof s === 'string' ? [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)) : s;
+const mix = (a, b, u) => { const A = hex(a), B = hex(b); return A.map((v, i) => v + (B[i] - v) * u); };
+const css = c => `rgb(${c.map(Math.round).join(',')})`;
+// season weights with short cross-dissolves
+function weights(t) {
+  const w = [0, 0, 0, 0], X = .22;
+  for (let i = 0; i < 4; i++) { const a = S0 + i * SD, b = a + SD; w[i] = (i === 0 ? 1 : k(t, a - X / 2, a + X / 2)) * (i === 3 ? 1 : 1 - k(t, b - X / 2, b + X / 2)); }
+  return w;
+}
+// ---- particles per season ----
+function snow(t, a) { for (let i = 0; i < 90; i++) { const r = 2 + H(i, 1) * 5, x = (H(i, 2) * 1180 - 50 + Math.sin(t * 1.3 + i) * 30), y = ((H(i, 3) * 2000 + t * (60 + r * 22)) % 2000) - 40; g.globalAlpha = a * (.4 + .5 * H(i, 4)); g.fillStyle = '#eef6ff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
+function petals(t, a) { for (let i = 0; i < 46; i++) { const x = ((H(i, 2) * 1300 + t * (90 + H(i, 5) * 80)) % 1300) - 110, y = ((H(i, 3) * 2050 + t * (120 + H(i, 6) * 90)) % 2050) - 60, ro = t * (1 + H(i, 7) * 2) + i; g.save(); g.translate(x, y); g.rotate(ro); g.globalAlpha = a * .85; g.fillStyle = H(i, 8) > .5 ? '#ffb7d0' : '#ffd6e4'; g.beginPath(); g.ellipse(0, 0, 14, 7 + 5 * Math.abs(Math.sin(t * 3 + i)), 0, 0, 7); g.fill(); g.restore(); } }
+function summer(t, a) {
+  const gr = g.createRadialGradient(900, 260, 0, 900, 260, 900); gr.addColorStop(0, `rgba(255,214,120,${.55 * a})`); gr.addColorStop(1, 'rgba(255,150,40,0)'); g.globalAlpha = 1; g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+  g.save(); g.translate(900, 260); for (let i = 0; i < 9; i++) { g.rotate(Math.PI * 2 / 9); g.globalAlpha = a * .08 * (1 + Math.sin(t * 2 + i)); g.fillStyle = '#ffe2a0'; g.beginPath(); g.moveTo(0, 0); g.lineTo(1600, -60); g.lineTo(1600, 60); g.fill(); } g.restore();
+  for (let i = 0; i < 70; i++) { const x = H(i, 2) * 1080 + Math.sin(t + i) * 20, y = 1960 - ((H(i, 3) * 2000 + t * (30 + H(i, 4) * 50)) % 2000); g.globalAlpha = a * (.3 + .5 * H(i, 5)); g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(x, y, 1.5 + H(i, 6) * 3, 0, 7); g.fill(); }
+}
+function leaves(t, a) { for (let i = 0; i < 34; i++) { const x = (H(i, 2) * 1200 - 60) + Math.sin(t * 1.6 + i) * 60, y = ((H(i, 3) * 2050 + t * (150 + H(i, 6) * 120)) % 2050) - 60, ro = Math.sin(t * 2 + i) * 1.2 + i; g.save(); g.translate(x, y); g.rotate(ro); g.globalAlpha = a * .9; g.fillStyle = ['#d2561e', '#e88a2a', '#b8321a', '#f0b040'][i % 4]; g.beginPath(); g.moveTo(0, -22); g.quadraticCurveTo(18, 0, 0, 22); g.quadraticCurveTo(-18, 0, 0, -22); g.fill(); g.strokeStyle = 'rgba(80,30,10,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -20); g.lineTo(0, 20); g.stroke(); g.restore(); } }
+function goldDust(t, a) { for (let i = 0; i < 120; i++) { const x = H(i, 2) * 1080 + Math.sin(t * .6 + i) * 14, y = ((H(i, 3) * 1920 - t * (10 + H(i, 4) * 26)) % 1920 + 1920) % 1920, tw = .45 + .55 * Math.sin(t * 2 + i); g.globalAlpha = a * tw * (.3 + .5 * H(i, 5)); g.fillStyle = '#ffdc96'; g.beginPath(); g.arc(x, y, .8 + H(i, 6) * 2.4, 0, 7); g.fill(); } }
+const FX = [snow, petals, summer, leaves];
+// ---- the amber strand: beads on an arc; it advances one bead per season with a little settle ----
+function bead(x, y, r, tint, glow, A = 1) {
+  if (A <= .001) return; g.globalAlpha = A;
+  const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .05, x, y, r);
+  gr.addColorStop(0, '#fff0c4'); gr.addColorStop(.25, '#ffc75a'); gr.addColorStop(.7, '#d9791a'); gr.addColorStop(1, '#6e2e06');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.fillStyle = tint; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.globalAlpha = .85 * A; g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(x - r * .38, y - r * .45, r * .22, r * .12, -.6, 0, 7); g.fill();
+  if (glow > 0) { const gg = g.createRadialGradient(x, y, r * .6, x, y, r * 2.2); gg.addColorStop(0, `rgba(255,190,80,${.35 * glow})`); gg.addColorStop(1, 'rgba(255,160,40,0)'); g.globalAlpha = A; g.fillStyle = gg; g.beginPath(); g.arc(x, y, r * 2.2, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+}
+function strand(t, tint, alpha, collapse) {
+  // advance: steps at each season start, eased
+  let step = 0; for (let i = 0; i < 4; i++) { const s = S0 + i * SD + .05; step += eo(k(t, s, s + .28)); }
+  const cx = 540, cy = 860 - 420, R = 640, sp = .2;
+  g.save(); g.globalAlpha = alpha;
+  // thread
+  g.strokeStyle = 'rgba(230,200,150,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R, Math.PI / 2 - 1.2, Math.PI / 2 + 1.2); g.stroke();
+  g.restore();
+  for (let j = -6; j <= 6; j++) {
+    const a2 = Math.PI / 2 + (j - (step % 1)) * sp;
+    const x = cx + Math.cos(a2) * R, y = cy + Math.sin(a2) * R;
+    const d = Math.abs(j - (step % 1)), r = 64 - d * 5;
+    if (r < 20) continue;
+    const cxx = cx + (x - cx) * (1 - collapse), cyy = 860 + (y - 860) * (1 - collapse);
+    bead(cxx, cyy, r * (1 - .7 * collapse), tint, d < .6 ? 1 : 0, alpha);
+  }
+  g.globalAlpha = 1;
+}
+window.renderAt = t => {
+  const w = weights(t), wg = eo(k(t, GOLD - .15, GOLD + .45));
+  // background: season gradients, then dark gold
+  let top = SEAS[0].top, bot = SEAS[0].bot;
+  for (let i = 1; i < 4; i++) { const u = w[i] / Math.max(1e-6, w[i] + w[i - 1] * (i === 1 ? 1 : 1)); if (w[i] > 0) { top = mix(SEAS[i - 1].top, SEAS[i].top, cl(u)); bot = mix(SEAS[i - 1].bot, SEAS[i].bot, cl(u)); } }
+  top = mix(top, '#1d150a', wg); bot = mix(bot, '#000000', wg);
+  const bg = g.createLinearGradient(0, 0, 0, 1920); bg.addColorStop(0, css(hex(top))); bg.addColorStop(1, css(hex(bot))); g.globalAlpha = 1; g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
+  for (let i = 0; i < 4; i++) if (w[i] * (1 - wg) > .01) FX[i](t, w[i] * (1 - wg));
+  goldDust(t, wg);
+  // strand tint follows the season, then plain
+  let tint = 'rgba(0,0,0,0)'; let best = 0; for (let i = 0; i < 4; i++) if (w[i] > best) { best = w[i]; tint = SEAS[i].tint; }
+  if (wg > .5) tint = 'rgba(0,0,0,0)';
+  const col = eo(k(t, LOGO - .45, LOGO + .05));
+  strand(t, tint, 1 - k(t, LOGO - .1, LOGO + .15), col);
+  // season label
+  const si = Math.min(3, Math.max(0, Math.floor((t - S0) / SD))), lt = (t - S0) - si * SD;
+  const la = t < S0 ? 0 : k(lt, .05, .25) * (1 - k(lt, SD - .2, SD - .02)) * (1 - wg);
+  $('season').style.opacity = la; $('season').style.transform = `translateY(${(1 - eo(k(lt, .05, .3))) * 30}px)`;
+  $('sAr').textContent = SEAS[si].ar; $('sEn').textContent = SEAS[si].en;
+  // tagline
+  const kt = eo(k(t, GOLD + .05, GOLD + .45)) * (1 - k(t, LOGO - .2, LOGO + .1));
+  $('tag').style.opacity = kt; $('tag').style.transform = `translateY(${(1 - kt) * 20}px)`; $('tag').style.filter = `blur(${(1 - eo(k(t, GOLD + .05, GOLD + .45))) * 8}px)`;
+  // flash as the strand collapses into the mark
+  $('flash').style.opacity = .7 * Math.max(0, 1 - Math.abs(t - LOGO) / .18);
+  // ---- KAHRAB 4SEASON mark ----
+  const S = 920 / 1120, Y = v => v * S;
+  const ki = eo(k(t, LOGO, LOGO + .5)), top2 = Y(445) - (Y(445) - Y(225)) * ki;
+  $('icon').style.clipPath = `polygon(0 ${top2}px,100% ${top2}px,100% ${Y(460)}px,0 ${Y(460)}px)`;
+  $('icon').style.filter = `drop-shadow(0 0 ${20 * (1 - ki) + 8}px rgba(240,190,90,${.6 * ki}))`;
+  const kw = eio(k(t, LOGO + .2, LOGO + .8));
+  $('word').style.clipPath = `polygon(0 ${Y(470)}px,${kw * 100}% ${Y(470)}px,${kw * 100}% ${Y(660)}px,0 ${Y(660)}px)`;
+  $('word').style.filter = `blur(${(1 - k(t, LOGO + .2, LOGO + .9)) * 8}px)`;
+  const ks = eo(k(t, LOGO + .55, LOGO + 1.0));
+  $('sub').style.clipPath = `polygon(0 ${Y(670)}px,100% ${Y(670)}px,100% ${Y(760)}px,0 ${Y(760)}px)`; $('sub').style.opacity = ks;
+  const ka = eo(k(t, AR0, AR0 + .5)); $('ar').style.opacity = ka; $('ar').style.transform = `translateY(${(1 - ka) * 22}px)`;
+  const shp = (() => { const u = k(t, LOGO + 1.0, LOGO + 1.8); return u > 0 && u < 1 ? -40 + u * 180 : -999; })();
+  $('sh').style.background = shp < -900 ? 'none' : `linear-gradient(115deg,transparent ${shp - 14}%,rgba(255,244,214,.95) ${shp}%,transparent ${shp + 14}%)`;
+  const kup = eio(k(t, UP, UP + .7));
+  $('grp').style.transform = `translateY(${-300 * kup}px) scale(${1 - .26 * kup})`;
+  // ---- POWERED BY الكنترول ----
+  const kl = eio(k(t, PB - .1, PB + .5)); $('line').style.width = 640 * kl + 'px'; $('line').style.marginLeft = -320 * kl + 'px';
+  const kp = eo(k(t, PB, PB + .6)); $('pb').style.opacity = kp; $('pb').style.letterSpacing = (30 - 12 * kp) + 'px';
+  const kc = eo(k(t, W0, W0 + .6)); $('aw').style.opacity = kc; $('aw').style.filter = `blur(${(1 - kc) * 10}px)`;
+  $('alc').style.opacity = t >= W0 ? 1 : 0;
+  const th = $('thr'), L = th.getTotalLength(); th.style.strokeDasharray = L; th.style.strokeDashoffset = L * (1 - eo(k(t, W0 + .3, BEAD0 + .05))); th.style.opacity = t > W0 + .3 ? 1 : 0;
+  const back = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  for (let i = 0; i < 7; i++) { const u = k(t, BEAD0 + i * BEADS, BEAD0 + i * BEADS + .22); const b = $('b' + i); b.style.opacity = u > 0 ? 1 : 0; b.style.transform = `translateY(${-70 * (1 - back(u))}px)`; }
+  const ut = k(t, BEAD0 + 7 * BEADS + .02, BEAD0 + 7 * BEADS + .34); $('tg').style.opacity = ut > 0 ? 1 : 0; $('tg').style.transform = `translateY(${-90 * (1 - back(ut))}px)`;
+  $('alcw').style.filter = `drop-shadow(0 0 ${14 * k(t, 8.3, 8.8)}px rgba(224,165,38,.35))`;
+  $('url').style.opacity = eo(k(t, URL0, URL0 + .6)) * .9;
+  $('fade').style.opacity = 1 - k(t, 0, .25) + k(t, TOTAL - .35, TOTAL);
+};
+document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.decode().catch(() => 0)))).then(() => { renderAt(0); window.ready = true; });
+</script></body></html>
