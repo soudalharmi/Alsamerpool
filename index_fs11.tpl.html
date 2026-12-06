@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<!-- «البيرق على الخريطة» for مزاد البيرق: a dark dot-matrix map of the Gulf, a live broadcast point at the top, gold arcs fly
+     out of it and a small banner lands on one city after another; the camera pulls back, the map dims, the MAZAD ALBIRAQ
+     mark with «من البث.. لكل مكان», then POWERED BY الكنترول with its beads dropping. ~9.5 s. Built by scripts/build_fs2.py fs11. -->
+<style>
+@font-face{font-family:Plex;font-weight:700;src:url(assets/ibm-plex-sans-arabic-arabic-700-normal.woff2)}
+@font-face{font-family:PlexL;font-weight:400;src:url(assets/ibm-plex-sans-arabic-latin-400-normal.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:clip;background:#000}
+body{position:relative}
+canvas{position:absolute;inset:0}
+#grp{position:absolute;left:540px;top:860px;width:0;height:0}
+#lg{position:absolute;left:-380px;top:-380px;width:760px;height:760px}
+#lg img{width:100%;height:100%;display:block}
+#shine{position:absolute;inset:0;-webkit-mask-image:url(assets/biraq_logo.png);-webkit-mask-size:100% 100%;mix-blend-mode:screen}
+#tag{position:absolute;left:-540px;width:1080px;top:190px;text-align:center;font:700 64px Plex;color:#e9cfa5;text-shadow:0 0 26px rgba(201,160,110,.45)}
+#line{position:absolute;left:540px;top:930px;height:2px;width:0;background:linear-gradient(90deg,transparent,#d9b07a,transparent)}
+#pb{position:absolute;left:0;width:1080px;top:960px;text-align:center;font:400 38px PlexL;color:#d2b48a;letter-spacing:16px;direction:ltr}
+#alc{position:absolute;left:540px;top:1270px;width:0;height:0}
+#alcw{position:absolute;left:-220px;top:-205px;width:440px;height:410px}
+#alc svg{display:block;overflow:visible}
+#url{position:absolute;left:0;width:1080px;top:1540px;text-align:center;font:400 34px PlexL;color:#a08a68;letter-spacing:6px;direction:ltr}
+#fade{position:absolute;inset:0;background:#000}
+</style></head><body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<div id="grp"><div id="lg"><img src="assets/biraq_logo.png"><div id="shine"></div></div><div id="tag">من البث.. لكل مكان</div></div>
+<div id="line"></div><div id="pb">POWERED BY</div>
+<div id="alc"><div id="alcw">%%ALSVG%%</div></div>
+<div id="url">alcontrol.tech</div>
+<div id="fade"></div>
+<script src="assets/fs_common.js"></script>
+<script>
+const TOTAL = 9.5; window.TOTAL = TOTAL;
+const MAP0 = .1, LIVE = .55, ARC0 = 1.05, STEP = .34, FLY = .42, OUT = 3.75, LOGO = 4.8, TAG0 = 5.45, UP = 6.25, PB = 6.7, W0 = 6.98, BEAD0 = 7.43, URL0 = 8.4;
+// cities in the order the banners land: [name, lon, lat, label dx, label dy]
+const CITIES = [['الكويت', 47.98, 29.37, -10, 44], ['الرياض', 46.72, 24.71, 0, 58], ['المنامة', 50.58, 26.22, -70, -10], ['الدوحة', 51.53, 25.29, 6, 52],
+  ['أبوظبي', 54.37, 24.45, -20, 60], ['دبي', 55.27, 25.2, 40, -34], ['مسقط', 58.4, 23.6, 0, 58]];
+const LAND = i => ARC0 + i * STEP + FLY;   // when banner i lands
+window.EV = { MAP0, LIVE, ARC0, STEP, FLY, OUT, LOGO, TAG0, UP, PB, W0, BEAD0, BEADS: .11, URL0, N: CITIES.length };
+const g = $('cv').getContext('2d');
+// projection: equirectangular around the Gulf
+const S = 70, LON0 = 52.5, LAT0 = 26.5, CX = 540, CY = 860;
+const P = (lon, lat) => [CX + (lon - LON0) * S * .92, CY - (lat - LAT0) * S];
+// rough coastlines (lon, lat): Arabia + Iraq/Levant, Iran, NE Africa, Bahrain
+const POLYS = [
+ [[34.9,29.5],[36.5,27.6],[37.6,25.6],[38.6,23.9],[39.2,21.5],[40.4,19.8],[41.6,17.8],[42.6,16.3],[43.2,13.6],[43.5,12.7],[45.1,12.9],[46.8,13.5],[48.7,14.1],[50.2,14.9],[52.2,15.7],[53.6,16.6],[55.2,17.4],[56.4,17.9],[57.7,18.9],[57.8,20.2],[58.6,20.8],[59.5,22.0],[59.8,22.5],[59.0,23.4],[58.4,23.65],[57.4,23.9],[56.7,24.4],[56.35,25.0],[56.4,25.9],[56.3,26.35],[56.05,26.1],[55.95,25.65],[55.5,25.45],[55.2,25.15],[54.6,24.6],[54.1,24.2],[53.2,24.1],[52.4,24.1],[51.6,24.2],[51.35,24.55],[51.6,25.0],[51.6,25.9],[51.3,26.15],[51.0,25.9],[50.85,25.4],[50.8,24.8],[50.55,25.1],[50.2,25.65],[50.05,26.2],[50.15,26.6],[49.6,27.0],[49.2,27.4],[48.8,27.8],[48.5,28.3],[48.3,28.9],[48.05,29.35],[47.75,29.4],[48.15,29.6],[47.95,30.0],[48.55,29.95],[48.9,30.4],[48.5,31.6],[47.5,33.0],[49.5,45],[36.2,45],[36.2,36.6],[35.9,35.4],[35.2,33.3],[34.6,31.6],[34.2,31.3],[34.4,29.9]],
+ [[48.55,29.95],[49.5,30.05],[50.2,29.4],[50.8,28.6],[51.3,27.9],[52.4,27.5],[53.6,26.9],[54.4,26.6],[55.4,26.6],[56.2,27.1],[57.0,26.6],[57.3,25.8],[58.6,25.5],[60.5,25.3],[61.6,25.2],[66,25.3],[67,24.5],[68.5,23.6],[72.5,21],[80,20],[80,45],[47.5,45],[48.9,30.4]],
+ [[25,31.5],[29,31],[32.3,31.2],[34.2,31.3],[34.9,29.5],[34.3,27.8],[32.6,29.9],[33.0,28.8],[33.6,27.8],[34.2,26.8],[35.0,24.8],[35.7,23.4],[36.9,22.0],[37.3,20.0],[37.5,18.6],[38.6,17.5],[39.4,15.8],[40.2,14.6],[41.6,13.3],[42.6,12.6],[43.3,11.6],[44.6,10.4],[46.8,10.8],[49.0,11.3],[51.2,11.9],[51.0,8],[48,3],[25,3]],
+ [[50.45,25.85],[50.62,25.85],[50.66,26.25],[50.5,26.28]]
+].map(p => p.map(([a, b]) => P(a, b)));
+function inPoly(x, y, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+// dot grid over land (world coordinates), wide enough for the pull-back
+const DOTS = []; const ST = 12;
+for (let y = CY - 1700; y < CY + 1700; y += ST) for (let x = CX - 1300; x < CX + 1300; x += ST) if (POLYS.some(p => inPoly(x, y, p))) DOTS.push([x, y, H(x, y)]);
+const ORG = [540, 450];  // the live broadcast point, above the Gulf
+const CPX = CITIES.map(c => P(c[1], c[2]));
+function arcPt(i, u) { const [x0, y0] = ORG, [x1, y1] = CPX[i], mx = (x0 + x1) / 2 + (x1 - x0) * .1, my = Math.min(y0, y1) - 160; const a = 1 - u; return [a * a * x0 + 2 * a * u * mx + u * u * x1, a * a * y0 + 2 * a * u * my + u * u * y1]; }
+function banner(x, y, s, a) {  // a small gold banner like the emblem's: pole + pennant
+  g.save(); g.translate(x, y); g.scale(s, s); g.globalAlpha = a;
+  const gr = g.createLinearGradient(-3, 0, 3, 0); gr.addColorStop(0, '#8a6230'); gr.addColorStop(.5, '#f4dcae'); gr.addColorStop(1, '#8a6230');
+  g.fillStyle = gr; g.fillRect(-2.5, -56, 5, 56);
+  g.fillStyle = '#e8c58c'; g.beginPath(); g.moveTo(2.5, -55); g.quadraticCurveTo(18, -60, 34, -52); g.lineTo(30, -46); g.quadraticCurveTo(18, -42, 2.5, -40); g.closePath(); g.fill();
+  g.restore();
+}
+window.renderAt = t => {
+  g.globalAlpha = 1; const bg = g.createRadialGradient(540, 860, 100, 540, 860, 1300); bg.addColorStop(0, '#0e1220'); bg.addColorStop(1, '#03040a'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
+  const z = 1.08 - .08 * eo(k(t, 0, OUT)) - .3 * eio(k(t, OUT, OUT + 1.0)), dim = 1 - .94 * eo(k(t, LOGO - .25, LOGO + .45));
+  g.save(); g.translate(CX, CY); g.scale(z, z); g.translate(-CX, -CY);
+  // land dots, revealed in a ring growing from the centre
+  const rev = 2000 * eo(k(t, MAP0, MAP0 + 1.1));
+  for (const [x, y, h] of DOTS) { const d = Math.hypot(x - CX, y - CY); if (d > rev) continue; const edge = cl((rev - d) / 120);
+    g.globalAlpha = dim * edge * (.42 + .25 * h); g.fillStyle = '#c9a06e'; g.fillRect(x - 2, y - 2, 4, 4); }
+  // live point
+  const kl = eo(k(t, LIVE, LIVE + .35));
+  if (kl > 0) {
+    for (let r = 0; r < 3; r++) { const u = ((t - LIVE) * .8 + r / 3) % 1; g.globalAlpha = dim * kl * (1 - u) * .6; g.strokeStyle = '#ff5a5a'; g.lineWidth = 3 / z; g.beginPath(); g.arc(ORG[0], ORG[1], 14 + u * 70, 0, 7); g.stroke(); }
+    g.globalAlpha = dim * kl; g.fillStyle = '#ff4d4d'; g.beginPath(); g.arc(ORG[0], ORG[1], 12, 0, 7); g.fill();
+    g.font = '700 40px Plex'; g.textAlign = 'center'; g.fillStyle = '#f3e3c6'; g.fillText('بث مباشر', ORG[0], ORG[1] - 40);
+  }
+  // arcs + banners
+  CITIES.forEach((c, i) => {
+    const t0 = ARC0 + i * STEP, u = eio(k(t, t0, t0 + FLY)); if (u <= 0) return;
+    const tail = k(t, t0 + FLY + .1, t0 + FLY + .9);
+    g.globalAlpha = dim * (1 - .65 * tail); g.strokeStyle = '#e3b977'; g.lineWidth = 3 / z; g.beginPath();
+    for (let s = 0; s <= 40; s++) { const [x, y] = arcPt(i, u * s / 40); s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    if (u < 1) { const [x, y] = arcPt(i, u); const gg = g.createRadialGradient(x, y, 0, x, y, 22); gg.addColorStop(0, 'rgba(255,240,205,.95)'); gg.addColorStop(1, 'rgba(255,220,160,0)'); g.globalAlpha = dim; g.fillStyle = gg; g.fillRect(x - 22, y - 22, 44, 44); }
+    const kd = k(t, LAND(i), LAND(i) + .3); if (kd <= 0) return;
+    const [x, y] = CPX[i];
+    const rp = k(t, LAND(i), LAND(i) + .7); if (rp < 1) { g.globalAlpha = dim * (1 - rp) * .8; g.strokeStyle = '#f0cf95'; g.lineWidth = 2.5 / z; g.beginPath(); g.ellipse(x, y, 10 + 60 * rp, (10 + 60 * rp) * .45, 0, 0, 7); g.stroke(); }
+    g.globalAlpha = dim; g.fillStyle = '#f0cf95'; g.beginPath(); g.ellipse(x, y, 6, 3, 0, 0, 7); g.fill();
+    banner(x, y - 60 * (1 - back(kd)), 1.15 / z, dim * cl(kd * 3));
+    const kx = eo(k(t, LAND(i) + .05, LAND(i) + .4)); g.globalAlpha = dim * kx; g.font = `700 ${34 / z}px Plex`; g.textAlign = 'center'; g.fillStyle = '#e9d6b4';
+    g.fillText(c[0], x + c[3], y + c[4] + (1 - kx) * 10);
+  });
+  g.restore();
+  goldDust(g, t, .45 * k(t, LOGO, LOGO + .6), 70);
+  // the mark
+  const kg = eo(k(t, LOGO, LOGO + .55));
+  $('lg').style.opacity = kg; $('lg').style.transform = `scale(${1.08 - .08 * kg})`; $('lg').style.filter = `blur(${(1 - kg) * 10}px) drop-shadow(0 0 ${18 * kg}px rgba(201,160,110,.35))`;
+  const sp = (() => { const u = k(t, LOGO + .6, LOGO + 1.4); return u > 0 && u < 1 ? -40 + u * 180 : -999; })();
+  $('shine').style.background = sp < -900 ? 'none' : `linear-gradient(115deg,transparent ${sp - 14}%,rgba(255,246,226,.9) ${sp}%,transparent ${sp + 14}%)`;
+  const kt = eo(k(t, TAG0, TAG0 + .5)); $('tag').style.opacity = kt; $('tag').style.transform = `translateY(${(1 - kt) * 22}px)`;
+  const kup = eio(k(t, UP, UP + .6)); $('grp').style.transform = `translateY(${-330 * kup}px) scale(${1 - .25 * kup})`;
+  const kn = eio(k(t, PB - .1, PB + .45)); $('line').style.width = 640 * kn + 'px'; $('line').style.marginLeft = -320 * kn + 'px';
+  const kp = eo(k(t, PB, PB + .45)); $('pb').style.opacity = kp; $('pb').style.letterSpacing = (28 - 12 * kp) + 'px';
+  alcLockup(t, W0, BEAD0);
+  $('alcw').style.filter = `drop-shadow(0 0 ${12 * k(t, 8.6, 9.1)}px rgba(224,165,38,.35))`;
+  $('url').style.opacity = eo(k(t, URL0, URL0 + .5)) * .9;
+  $('fade').style.opacity = 1 - k(t, 0, .3) + k(t, TOTAL - .35, TOTAL);
+};
+document.fonts.load('700 40px Plex').then(() => document.fonts.ready).then(() => Promise.all([...document.images].map(i => i.decode().catch(() => 0)))).then(() => { renderAt(0); window.ready = true; });
+</script></body></html>
