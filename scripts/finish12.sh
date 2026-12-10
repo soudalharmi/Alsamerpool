@@ -10,4 +10,4 @@ ffmpeg -y -v error -i out/silent_ep12.mp4 -i assets/end_logo.mov -filter_complex
 S1=$(python3 -c "print($CLIP+0.6)")
 ffmpeg -y -v error -i out/silent_ep12e.mp4 -loop 1 -i assets/end_line12.png -filter_complex "[1:v]format=rgba,fade=t=in:st=$S1:d=0.6:alpha=1,trim=end=80[t];[0:v][t]overlay=0:1310:shortest=1:enable='gte(t,$S1)',format=yuv420p[v]" -map "[v]" -c:v libx264 -crf 17 -t $TOT out/silent_ep12f.mp4
 (cd scripts && python3 mix12.py)
-ffmpeg -y -v error -i out/silent_ep12f.mp4 -i out/mix12.wav -map 0:v -map 1:a -c:v copy -af "volume=3.6dB,alimiter=limit=0.89:level=false" -c:a aac -b:a 192k -shortest "out/AL-CONTROL - رحلة مسباح.mp4"
+ffmpeg -y -v error -i out/silent_ep12f.mp4 -i out/mix12.wav -map 0:v -map 1:a -c:v copy -af "volume=2.1dB,alimiter=limit=0.89:level=false" -c:a aac -b:a 192k -shortest "out/AL-CONTROL - رحلة مسباح.mp4"
