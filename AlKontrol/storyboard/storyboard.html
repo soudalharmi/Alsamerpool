@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Storyboard</title>
+<style>
+  @font-face { font-family: Brand; src: url("ibm-plex-sans-arabic-arabic-400-normal.woff2"); font-weight: 400; }
+  @font-face { font-family: Brand; src: url("ibm-plex-sans-arabic-arabic-700-normal.woff2"); font-weight: 600 700; }
+  @font-face { font-family: Brand; src: url("ibm-plex-sans-arabic-latin-400-normal.woff2"); font-weight: 400; unicode-range: U+0000-024F; }
+  @font-face { font-family: Brand; src: url("ibm-plex-sans-arabic-latin-700-normal.woff2"); font-weight: 600 700; unicode-range: U+0000-024F; }
+  * { box-sizing: border-box; } html, body { margin: 0; background: #0B0B10; color: #f2f2f4; font-family: Brand, system-ui, sans-serif; }
+  .board { width: 1920px; padding: 40px 34px; } h1 { margin: 0 0 6px; font-size: 42px; font-weight: 700; } h1 span { color: #8a8a94; font-weight: 400; }
+  .sub { font-size: 19px; color: #b9b9c1; margin-bottom: 26px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(4, 440px); gap: 34px 26px; }
+  .cell { display: flex; gap: 16px; }
+  .frame { position: relative; flex: none; width: 190px; height: 338px; border-radius: 12px; overflow: hidden; background: #111; }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .num { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #000; font-weight: 700; font-size: 19px; display: flex; align-items: center; justify-content: center; z-index: 2; }
+  .hl { position: absolute; left: 8px; right: 8px; bottom: 14px; text-align: center; font-weight: 700; font-size: 17px; z-index: 2; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .t { font-size: 14px; color: #7d7d87; direction: ltr; text-align: right; } .b { font-size: 20px; font-weight: 700; margin: 2px 0 4px; }
+  .vo { margin-top: 4px; font-size: 15px; color: #8BA5FD; line-height: 1.45; } .d { font-size: 15px; color: #b9b9c1; line-height: 1.45; margin-top: 4px; }
+  .mv { margin-top: 6px; font-size: 14.5px; color: #F5D04E; line-height: 1.45; } .tr { margin-top: 6px; font-size: 14.5px; color: #1FE39A; line-height: 1.45; }
+</style></head><body>
+<div class="board"><h1>الكنترول <span>· «الكنترول صار داخل الواتساب» · ستوري بورد</span></h1>
+  <div class="sub">25 ثانية · 9:16 · 4K · بدون موسيقى، مؤثرات فقط · صوت خليفة (تسجيلة وحدة) · كل الشاشات والمستندات حقيقية من كود التطبيق.
+  الأسلوب من الفيديوهات المرجعية: تبديل فاتح/داكن، جوال ثلاثي الأبعاد مايل، عناصر طايرة بعمق وتغبيش، كلمات تطلع من الغباش.<br>
+  أزرق = التعليق الصوتي · أصفر = الحركة · أخضر = كيف تتحول اللقطة للي بعدها.</div>
+  <div class="grid" id="g"></div></div>
+<script>
+// [time, frame image, field colour, headline, title, VO, description, motion, transition]
+const S = [
+  ['0.0–3.1s', 'frames/1.jpg', '#06302b', 'تخيّل تدير مزادك من الواتساب!', 'الهوك: الواتساب + الكنترول', '«تخيّل إنك تدير عمليات مزادك من الواتساب!»',
+   'خلفية تيل داكنة. كرة خضراء متوهجة في النص (مثل الكرة الزرقاء في المرجع) تتحول لأيقونة واتساب، وشعار الكنترول يدخل جنبها.',
+   'نبضة ضوء، خيط ذهبي يرسم بين الأيقونة والشعار، الجملة كلمة كلمة من الغباش.', 'أيقونة الواتساب تكبر وتملى الشاشة بلون خلفية المحادثة.'],
+  ['3.1–5.6s', 'frames/2.jpg', '#efeae2', 'سجّل البيعة..', 'المحادثة: #مبروك', '«سجّل البيعة برسالة،»',
+   'جوال ثلاثي الأبعاد مايل (مثل لقطة الاتصال في المرجع) عليه محادثة واتساب بزنس مع المشتري. «#مبروك AB1234 1500» تنكتب وتنرسل.',
+   'الكاميرا تقرّب بهدوء، المؤشر يكتب، الفقاعة تطلع بنقرة.', 'الفقاعة الخضراء تطير من الجوال وتصير علامة الواتساب الصغيرة في الفاتورة.'],
+  ['5.6–7.4s', 'frames/3.png', '#f2f2f7', 'والفاتورة تنرسل تلقائياً', 'تسجّلت في الكنترول', '«والكنترول يسجّلها ويرسل الفاتورة للمشتري.»',
+   'شاشة «الفواتير» الحقيقية طايرة بعمق: سطر AB1234 يظهر وعلامة الواتساب الخضراء تنزل جنبه.',
+   'السطر ينزلق من فوق، توهج خفيف عليه، فاتورة PDF تطلع منه.', 'الفاتورة تطير للجوال وتنزل كرسالة مستند في المحادثة ✓✓.'],
+  ['7.4–9.8s', 'frames/4.jpg', '#efeae2', 'سجّل الدفعات..', 'صورة التحويل + #استلمت', '«وحتى الدفعات، سجّلها من المحادثة»',
+   'صورة تحويل بنكي توصل من المشتري، والدار ترد عليها: «#استلمت 1500 AB1234».',
+   'الصورة تدخل من العمق مغبشة وتوضح، الرد يقتبس الصورة.', 'الرد يطير ويصير شارة الحالة في سطر الفاتورة.'],
+  ['9.8–12.3s', 'frames/5.png', '#f2f2f7', 'واستلم الإيصالات تلقائياً', 'الدفعة تسجّلت', '«ويوصل إيصال القبض تلقائياً.»',
+   'نفس شاشة الفواتير: الحالة تتقلب من «كل غير المسددة» إلى «مدفوعة»، وسند القبض يرجع للمحادثة.',
+   'الشارة تتدحرج (القديمة لفوق، الجديدة من تحت)، المستند ينزل في الجوال ✓✓.', 'المستند يكبر ويتكاثر لأربعة.'],
+  ['12.3–16.5s', 'frames/6.jpg', '#0b0b14', 'مستندات مزادك.. تنرسل تلقائياً', 'المستندات الأربعة', '«فواتير وإيصالات وكشوف تسوية، كلها تنرسل بشكل تلقائي.»',
+   'خلفية داكنة. المستندات الحقيقية تطير واحد ورا الثاني في فراغ ثلاثي الأبعاد مع عمق ميدان: فاتورة المشتري، إيصال القبض، إيصال استلام المسباح، كشف تسوية صاحب المسباح.',
+   'كل مستند يوصل وعليه شارة ✓✓ واتساب، الكاميرا تمشي بينهم ببطء.', 'المستندات تعدّي جنب الكاميرا، وآخر واحد يصير بطاقة التذكير.'],
+  ['16.5–19.8s', 'frames/7.png', '#f2f2f7', 'وحتى تذكير المتأخرين بالسداد!', 'تذكيرات الدفع', '«والكنترول يذكّر عملاءك بالدفعات المتأخرة.»',
+   'بطاقة «تذكيرات الدفع» الحقيقية: «متأخرة 2 يوم» و«تذكير رقم 1».',
+   '«تذكير رقم 1» تتدحرج إلى «أُرسل تلقائياً»، ورسالة التذكير في الواتساب تنزل منها.', 'لون فقاعة التذكير ينكمش ويصير شريط كتابة الواتساب.'],
+  ['19.8–25.0s', '', '#06302b', 'اكتب (تم) ونتواصل وياك', 'الخاتمة A: شريط الكتابة', '«الكنترول.. إدارة أذكى لمزادك. اكتب تمّ ونتواصل وياك.»',
+   '«كل إدارة مزادك.. من محادثة الواتساب» + «اربط واتساب دارك بالكنترول وابدأ» + «بنفس رقمك وتطبيق واتساب بزنس نفسه». شريط كتابة واتساب في النص.',
+   'تنكتب «تم» مع مؤشر لحظة ما يقولها، زر الإرسال ينضغط، الشريط ينكمش ويصير الشعار + الأيقونة.', 'نهاية ثابتة في النص: الشعار، +974 5059 1446، alcontrol.tech.'],
+];
+document.getElementById('g').innerHTML = S.map(([t, img, bg, hl, b, vo, d, mv, tr], i) => `<div class="cell"><div class="frame" style="background:${bg}"><div class="num">${i + 1}</div>${img ? `<img src="${img}">` : ''}${hl ? `<div class="hl">${hl}</div>` : ''}</div>
+  <div><div class="t">${t}</div><div class="b">${b}</div>${vo ? `<div class="vo">${vo}</div>` : ''}<div class="d">${d}</div>${mv ? `<div class="mv">${mv}</div>` : ''}<div class="tr">← ${tr}</div></div></div>`).join('');
+</script></body></html>
