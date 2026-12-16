@@ -21,7 +21,13 @@ def pop(f=560, a=.4): return lp(mixl(tone(f * 1.25, .2, 34, a, f), tone(f / 2, .
 def tick(a=.18): return lp(mixl(tone(1700, .04, 160, a), tone(850, .04, 120, a * .6)), 3800)
 def send(a=.4): return lp(tone(420, .16, 22, a, 860), 3000)
 def thud(a=.5): return lp(mixl(tone(150, .3, 16, a, 95), tone(300, .12, 40, a * .3)), 1200)
-def whoosh(d=.55, a=.35, f0=300, f1=1400):
+def whoosh(d=.55, a=.35, f0=300, f1=1400):     # v2: no noise at all, a soft tonal glide (the noise whoosh was harsh)
+    u = u_(d); lo, hi = 160 * f0 / 300, 260 * f0 / 300
+    fr = lo * (hi / lo) ** (u / d); ph = 2 * np.pi * np.cumsum(fr) / SR
+    x = np.sin(ph) + .35 * np.sin(.5 * ph) + .12 * np.sin(2 * ph)
+    e = np.sin(np.pi * np.clip(u / d, 0, 1)) ** 2.2
+    return .8 * a * lp(x, 700) * e / 1.47
+def whoosh_noise(d=.55, a=.35, f0=300, f1=1400):
     u = u_(d); n = rng.standard_normal(len(u) + 2600); out = np.zeros(len(u)); seg = 2048
     for s in range(0, len(u), seg):
         fc = f0 * (f1 / f0) ** min(1, s / len(u)); out[s:s + seg] = lp(n[s:s + seg + 512], fc)[:len(out[s:s + seg])]
@@ -34,11 +40,11 @@ def chime(notes=(659, 988), a=.26, gap=.09):
     for k, f in enumerate(notes):
         y = mixl(tone(f, .65, 6, a), tone(f * 2, .6, 12, a * .12)); i = int(k * gap * SR); out[i:i + len(y)] += y
     return lp(out, 4200)
-def paper(a=.3): w = whoosh(.22, a, 500, 1500); k = tick(.1); w[:len(k)] += k; return w
+def paper(a=.3): return mixl(thud(a * .6), np.pad(tick(.08), (int(.02 * SR), 0)))
 def riser(d=1.05, a=.4):                     # tonal, low-passed rise that lands on the hit
     u = u_(d); fr = 90 * (2 ** (u / d * 1.6)); ph = 2 * np.pi * np.cumsum(fr) / SR
     body = np.sin(ph) + .5 * np.sin(2 * ph) + .25 * np.sin(3 * ph)
-    return a * lp(body, 900) * (u / d) ** 2.2 + whoosh(d, a * .5, 200, 1100) * (u / d)
+    return a * lp(body, 900) * (u / d) ** 2.2
 def hit(a=.9):                               # deep, warm cinematic hit, no hiss
     d = 2.6; u = u_(d)
     boom = np.sin(2 * np.pi * np.cumsum(38 + 60 * np.exp(-u * 9)) / SR) * np.exp(-u * 1.6)
