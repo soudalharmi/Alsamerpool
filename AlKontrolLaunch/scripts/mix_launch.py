@@ -81,5 +81,8 @@ S = S / (np.abs(S).max() + 1e-9) * .7
 f = int(.01 * SR); S[:f] *= np.linspace(0, 1, f); f = int(.8 * SR); S[-f:] *= np.linspace(1, 0, f)
 mix = np.stack([S, S], 1)
 save(P("out/mix_raw.wav"), mix)
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", P("out/mix_raw.wav"), "-af", "loudnorm=I=-14:TP=-1.5:LRA=9", "-ar", str(SR), P("out/mix.wav")], check=True)
+# one fixed gain for the whole mix (measured), then a gentle peak limiter: keeps the hit the loudest moment
+m = subprocess.run(["ffmpeg", "-hide_banner", "-i", P("out/mix_raw.wav"), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+I = float(m[m.rindex("I:"):].split()[1]); g = -14 - I
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", P("out/mix_raw.wav"), "-af", f"volume={g:.2f}dB,alimiter=limit=0.84:attack=3:release=80:level=false", "-ar", str(SR), P("out/mix.wav")], check=True)
 print(len(placed), "cues placed")
