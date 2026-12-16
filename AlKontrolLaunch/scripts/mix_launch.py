@@ -60,7 +60,7 @@ B = {e["name"]: e["t"] for e in EV}
 placed = []
 for e in EV:
     n, t = e["name"], e["t"]
-    if   n == "rise":   put(swell(1.4, .3, 55), t)
+    if   n == "rise":   put(swell(1.4, .13, 55), t)
     elif n == "text":   put(pop(500, .3), t + .05)
     elif n == "whoosh": put(whoosh(.6, .36), t - .2)
     elif n == "link":   put(send(.36), t + .1)
