@@ -32,6 +32,8 @@ def mech(a=.5):                                       # soft mechanical lock: lo
     th = lp(tone(140, .35, 14, a, 90), 900); c1 = lp(tone(1100, .03, 180, a * .35), 2600); c2 = lp(tone(900, .03, 180, a * .28), 2400)
     out = th.copy(); out[:len(c1)] += c1; j = int(.07 * SR); out[j:j + len(c2)] += c2; return out
 def tick(a=.2): return lp(mixl(tone(1500, .05, 120, a), tone(750, .05, 90, a * .6)), 3200)
+def clack(a=.3, f=1350):                              # a bead settling on the string: short, round, low-passed (no bright click)
+    return lp(mixl(tone(f, .06, 85, a), tone(f * .52, .09, 55, a * .7), tone(f * 2.7, .02, 260, a * .15)), 2800)
 def pop(f=520, a=.35): return lp(mixl(tone(f * 1.25, .22, 30, a, f), tone(f / 2, .22, 36, a * .5)), 3000)
 
 S = np.zeros(N)
@@ -43,6 +45,7 @@ for e in EV:
     n, t = e["name"], e["t"]
     if   n == "impact": put(impact(.75, 1.7, 32, 90), t)
     elif n == "logo":   put(digital(.8), t)
+    elif n == "bead":   put(clack(.26 * (0.85 + .3 * rng.random()), 1250 + 220 * rng.random()), t)
     elif n == "glide":  put(glide(.6, .3), t - .15)
     elif n == "click":  put(mech(), t)
     elif n == "text":   put(tick(.32), t + .05)

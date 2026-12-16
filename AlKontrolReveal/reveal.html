@@ -18,13 +18,16 @@ const END = 12.0, W = 1080, H = 1920, q = new URLSearchParams(location.search.re
 const B = {
   hit0: 0.15, beamA: 0.3, beamB: 2.75,          // shot 1-2: impact, the beam crosses the frame
   logoMid: 1.5,                                  // the beam crosses the logo's centre
-  up: 2.9, upEnd: 3.8,                           // shot 3: the logo rises out of the way first…
-  phoneIn: 3.25, click: 3.7, settle: 8.0,       // …then the phone comes out of the dark below it, and finishes its one turn at settle
+  beads: 1.75, beadGap: 0.13, beadRun: 0.6,      // the misbaha beads slide down the logo's string one by one (bottom bead first)
+  up: 3.1, upEnd: 4.0,                           // shot 3: the logo rises out of the way first…
+  tag: 3.85,                                     // «لدور مزادات المسابيح» under the logo
+  phoneIn: 3.45, click: 3.9, settle: 8.0,       // …then the phone comes out of the dark below it, and finishes its one turn at settle
   t1: 4.6, t1Out: 6.8,                           // shot 4: «الكنترول.. الآن رسمياً»
   hit: 7.1, t2: 7.2,                             // shot 5: the announcement
   badge: 9.4,                                    // shot 6
 };
-window.EVENTS = [['impact', B.hit0], ['logo', B.logoMid], ['glide', B.phoneIn - 0.1], ['click', B.click], ['text', B.t1], ['glide', B.t1Out - 0.05], ['hit', B.hit], ['badge', B.badge]].map(([name, t]) => ({ name, t }));
+const NB = 7, beadLand = j => B.beads + (NB - 1 - j) * B.beadGap + B.beadRun;
+window.EVENTS = [['impact', B.hit0], ['logo', B.logoMid], ...Array.from({ length: NB }, (_, j) => ['bead', beadLand(NB - 1 - j)]), ['glide', B.phoneIn - 0.1], ['click', B.click], ['text', B.t1], ['glide', B.t1Out - 0.05], ['hit', B.hit], ['badge', B.badge]].map(([name, t]) => ({ name, t }));
 
 const cv = document.getElementById('c'); cv.width = W * SCALE; cv.height = H * SCALE; const MAIN = cv.getContext('2d'); let ctx = MAIN;
 const mk = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c; };
@@ -59,7 +62,7 @@ function build() {
     const gr = ctx.createLinearGradient(0, 0, PW + 40, PH + 40); gr.addColorStop(0, '#c9b27a'); gr.addColorStop(0.18, '#55585a'); gr.addColorStop(0.5, '#1f2223'); gr.addColorStop(0.82, '#4a4e50'); gr.addColorStop(1, '#5eead4');
     rr(2, 2, PW + 36, PH + 36, 80); ctx.strokeStyle = gr; ctx.lineWidth = 6; ctx.stroke(); });
   T.screen = panel(PW, PH, 0, () => { ctx.save(); rr(0, 0, PW, PH, 62); ctx.clip(); ctx.fillStyle = '#f2f2f7'; ctx.fillRect(0, 0, PW, PH);
-    const h1 = PW * 1356 / 1200; ctx.drawImage(IM.s_ros, 0, 70, PW, h1); ctx.drawImage(IM.s_buyer, 0, 70 + h1 - 10, PW, PW * 1010 / 1200);
+    ctx.drawImage(IM.s_home, 0, 60, PW, PW * IM.s_home.height / IM.s_home.width);   // the app's home screen (src/app/[slug]/(app)/page.tsx, demo data)
     ctx.fillStyle = '#f2f2f7'; ctx.fillRect(0, 0, PW, 64); txt('9:41', 70, 42, FONT(700, 19), '#000', 'left', 'ltr');
     ctx.fillStyle = '#000'; rr(PW - 100, 28, 42, 18, 5); ctx.fill(); rr(PW / 2 - 64, 14, 128, 36, 18); ctx.fill();
     rr(PW / 2 - 70, PH - 18, 140, 6, 3); ctx.fill(); ctx.restore(); });
@@ -82,7 +85,7 @@ function litAt(x, y, t) { const d = (x - BC[0]) * BN[0] + (y - BC[1]) * BN[1], s
 // ---------------- the phone ----------------
 function phone(t) {
   const u = outExpo(prog(t, B.phoneIn, B.phoneIn + 1.3)), r = outCubic(prog(t, B.phoneIn, B.settle));
-  return { pos: [0, lerp(-180, 140, u), lerp(-1500, 0, u)], rot: [lerp(0.16, 0.03, r), lerp(-0.78, 0, r), lerp(0.05, 0, r)], sc: 0.6, light: lerp(0.05, 1, outCubic(prog(t, B.phoneIn, B.phoneIn + 1.2))), a: clamp01(prog(t, B.phoneIn, B.phoneIn + 0.5)) };
+  return { pos: [0, lerp(-220, 100, u), lerp(-1500, 0, u)], rot: [lerp(0.16, 0.03, r), lerp(-0.78, 0, r), lerp(0.05, 0, r)], sc: 0.54, light: lerp(0.05, 1, outCubic(prog(t, B.phoneIn, B.phoneIn + 1.2))), a: clamp01(prog(t, B.phoneIn, B.phoneIn + 0.5)) };
 }
 
 function scene(t) {
@@ -133,6 +136,28 @@ function dust(g, t) {
 }
 
 // ---------------- the logo: revealed by the beam, then up into its hero place ----------------
+// The beads (SVG circles of the original logo, unchanged) start empty on the string and slide down it one by one, bottom bead first,
+// each along the string's own path, easing in and settling softly; the tassel hangs there from the start.
+const BEADS = [[368, -60.9], [346.5, -43.2], [323.2, -27.7], [306.5, -4.7], [291.2, 18.8], [275.2, 42.1], [257, 64.3]];
+const BTOP = [368 + (368 - 346.5) * 1.6, -60.9 + (-60.9 + 43.2) * 1.6];   // just above the string's top, along its line
+function beadAt(j, t) {   // offset from bead j's own place (svg units) and its alpha
+  const k = prog(t, B.beads + (NB - 1 - j) * B.beadGap, beadLand(j)); if (k <= 0) return null;
+  const e = k < 1 ? 1 - Math.pow(1 - k, 2.6) * (1 + 1.6 * k) : 1;   // gravity in, soft settle
+  const pts = [BTOP, ...BEADS.slice(0, j + 1)], seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); tot += l; }
+  let d = clamp01(e) * tot, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+  const a = pts[i], b = pts[i + 1], f = clamp01(d / seg[i]), x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f);
+  return { dx: x - BEADS[j][0], dy: y - BEADS[j][1], a: clamp01(k * 4) };
+}
+function drawLogo(L, t, cx, cy, lw, lh) {
+  const x0 = cx - lw / 2, y0 = cy - lh / 2, s = lw / 686;
+  L.drawImage(IM.base, x0, y0, lw, lh); L.drawImage(IM.tassel, x0, y0, lw, lh);
+  for (let j = 0; j < NB; j++) { const b = beadAt(j, t); if (!b) continue; L.save(); L.globalAlpha *= b.a; L.drawImage(IM['bead' + j], x0 + b.dx * s, y0 + b.dy * s, lw, lh); L.restore(); }
+}
+function tagline(g, t) {
+  const m = inOutCubic(prog(t, B.up, B.upEnd)), cy = lerp(860, 270, m), lw = lerp(440, 240, m) + 22 * sine(t / END) * lerp(1, 0.5, m), lh = lw * 642 / 686;
+  words(g, t, [['لدور', 0], ['مزادات', 1], ['المسابيح', 1]], 540, cy + lh / 2 + 52, 44, B.tag, 0);
+}
 function logoLayer(g, t) {
   const m = inOutCubic(prog(t, B.up, B.upEnd)), grow = 22 * sine(t / END);
   const cx = 540, cy = lerp(860, 270, m), lw = lerp(440, 240, m) + grow * lerp(1, 0.5, m), lh = lw * 642 / 686;
@@ -140,7 +165,7 @@ function logoLayer(g, t) {
   if (t < B.beamA) return;
   // the reveal mask, carried by the beam: everything it has passed is lit
   const L = LG.getContext('2d'); L.setTransform(SCALE, 0, 0, SCALE, 0, 0); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.clearRect(0, 0, W, H);
-  L.drawImage(IM.logoGold, cx - lw / 2, cy - lh / 2, lw, lh);
+  drawLogo(L, t, cx, cy, lw, lh);
   if (t < B.beamB + 0.3) { L.globalCompositeOperation = 'destination-in'; const p0 = [BC[0] + BN[0] * (s - 40), BC[1] + BN[1] * (s - 40)], p1 = [BC[0] + BN[0] * (s + 200), BC[1] + BN[1] * (s + 200)];
     const gr = L.createLinearGradient(p0[0], p0[1], p1[0], p1[1]); gr.addColorStop(0, 'rgba(0,0,0,0.015)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); L.fillStyle = gr; L.fillRect(0, 0, W, H); }
   const pulse = Math.exp(-Math.pow((t - B.hit - 0.2) / 0.5, 2));
@@ -148,7 +173,7 @@ function logoLayer(g, t) {
   // the beam's highlight running over the letters
   const band = beamI(t) * Math.exp(-Math.pow((d0 - s) / 260, 2)); if (band > 0.01) {
     L.globalCompositeOperation = 'source-over'; L.setTransform(1, 0, 0, 1, 0, 0); L.clearRect(0, 0, LG.width, LG.height); L.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-    L.drawImage(IM.logoGold, cx - lw / 2, cy - lh / 2, lw, lh); L.globalCompositeOperation = 'source-in';
+    drawLogo(L, t, cx, cy, lw, lh); L.globalCompositeOperation = 'source-in';
     L.save(); L.translate(BC[0] + BN[0] * s, BC[1] + BN[1] * s); L.rotate(BA); const hb = L.createLinearGradient(-90, 0, 90, 0); hb.addColorStop(0, 'rgba(255,255,255,0)'); hb.addColorStop(0.5, `rgba(255,250,235,${0.9 * band})`); hb.addColorStop(1, 'rgba(255,255,255,0)');
     L.fillStyle = hb; L.fillRect(-90, -2400, 180, 4800); L.restore(); L.globalCompositeOperation = 'source-over';
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(LG, 0, 0); g.restore(); }
@@ -166,7 +191,7 @@ function words(g, t, line, cx, y, size, t0, t1) {
     x -= ws[i] + sp; });
   g.restore();
 }
-const TEXT_Y = 1300, BADGE_W = 360, BADGE_H = BADGE_W * 245 / 730, BADGE_Y = 1440;
+const TEXT_Y = 1330, BADGE_W = 360, BADGE_H = BADGE_W * 245 / 730, BADGE_Y = 1465;
 function texts(g, t) {
   words(g, t, [['الكنترول..', 0], ['الآن', 1], ['رسمياً', 1]], 540, TEXT_Y, 78, B.t1, B.t1Out);
   words(g, t, [['متوفر', 0], ['الآن', 0], ['على', 0], ['App Store', 1]], 540, TEXT_Y, 80, B.t2, 0);
@@ -176,7 +201,7 @@ function texts(g, t) {
 // the announcement hit: a horizontal lens streak and a short bloom behind the phone
 function hitFx(g, t) {
   const f = prog(t, B.hit - 0.05, B.hit + 1.0); if (f <= 0 || f >= 1) return; const a = f < 0.1 ? f / 0.1 : Math.pow(1 - (f - 0.1) / 0.9, 2);
-  g.save(); g.globalCompositeOperation = 'lighter'; const y = 820;
+  g.save(); g.globalCompositeOperation = 'lighter'; const y = 860;
   const s = g.createLinearGradient(0, 0, W, 0); s.addColorStop(0, 'rgba(246,196,83,0)'); s.addColorStop(0.5, `rgba(255,244,214,${0.55 * a})`); s.addColorStop(1, 'rgba(246,196,83,0)');
   g.fillStyle = s; g.fillRect(0, y - 3 - 6 * a, W, 6 + 12 * a);
   const b = g.createRadialGradient(540, y, 0, 540, y, 700); b.addColorStop(0, `rgba(246,196,83,${0.22 * a})`); b.addColorStop(1, 'rgba(246,196,83,0)'); g.fillStyle = b; g.fillRect(0, 0, W, H);
@@ -194,11 +219,11 @@ function render(t) {
     background(g, ts); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(S3.render(scene(ts), cam), 0, 0); g.setTransform(SCALE, 0, 0, SCALE, 0, 0); beam(g, ts); dust(g, ts);
     A.globalAlpha = 1 / (i + 1); A.drawImage(TMP, 0, 0); }
   const g = MAIN; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.drawImage(ACC, 0, 0); g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  hitFx(g, t); logoLayer(g, t); texts(g, t);
+  hitFx(g, t); logoLayer(g, t); tagline(g, t); texts(g, t);
   const v = g.createRadialGradient(540, 900, 650, 540, 900, 1350); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
 }
 window.TOTAL = END; window.renderAt = t => render(t);
 window.ready = Promise.all([document.fonts.load(FONT(700, 40)), document.fonts.load(FONT(400, 40)),
-  load('logoGold', 'assets/logo-gold.svg'), load('badge', 'assets/badge_ar.png'), load('s_ros', 'assets/s_ros.png'), load('s_buyer', 'assets/s_buyer.png')])
+  load('logoGold', 'assets/logo-gold.svg'), load('base', 'assets/logo_base.svg'), load('tassel', 'assets/logo_tassel.svg'), ...Array.from({ length: 7 }, (_, j) => load('bead' + j, `assets/bead${j}.svg`)), load('s_home', 'assets/s_home.png'), load('badge', 'assets/badge_ar.png'), load('s_ros', 'assets/s_ros.png'), load('s_buyer', 'assets/s_buyer.png')])
   .then(() => document.fonts.ready).then(() => { if (q.has('t')) render(parseFloat(q.get('t'))); return true; });
 </script></body></html>
