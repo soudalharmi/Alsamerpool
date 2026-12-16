@@ -19,6 +19,7 @@ window.GL3D = (function () {
   function create(width, height) {
     const cv = document.createElement('canvas'); cv.width = width; cv.height = height;
     const gl = cv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: true, preserveDrawingBuffer: true });
+    if (!gl || gl.isContextLost()) window.GL_FAIL = true;   // render.mjs refuses to render a page whose WebGL did not start
     const vs = `#version 300 es
       in vec2 aP; uniform mat4 uVP, uM; uniform vec2 uS; out vec2 vUV; out vec3 vW;
       void main(){ vec4 w = uM * vec4((aP.x - 0.5) * uS.x, (0.5 - aP.y) * uS.y, 0.0, 1.0); vW = w.xyz; vUV = aP; gl_Position = uVP * w; }`;

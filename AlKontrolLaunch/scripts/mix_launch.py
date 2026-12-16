@@ -1,10 +1,14 @@
-"""Sound for the App Store launch ad (24 s). Effects only: no music, no voice.
+"""Sound for the App Store launch ad (32 s, v2 with voiceover). No music.
+Voice: one ElevenLabs take (Khalifa, sounds/vo_take.mp3) cut into 9 lines, 1.1x, placed on the beats; effects ducked under it.
 Soft, warm sounds synthesized here (no airy noise, no shimmer), placed on window.EVENTS (out/events.json).
 python3 scripts/mix_launch.py -> out/mix.wav"""
 import os, json, subprocess, numpy as np
 from scipy.signal import butter, sosfilt
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; TOTAL = 24.0; N = int(TOTAL * SR)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; TOTAL = 32.0; N = int(TOTAL * SR)
 P = lambda *a: os.path.join(ROOT, *a)
+def load(p):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", p, "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
 def save(p, x): subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", "-", p], input=(np.clip(x, -1, 1) * 32767).astype("<i2").tobytes(), check=True)
 lp = lambda x, f: sosfilt(butter(2, f / (SR / 2), "low", output="sos"), x)
 hp = lambda x, f: sosfilt(butter(2, f / (SR / 2), "high", output="sos"), x)
@@ -82,10 +86,29 @@ for e in EV:
     elif n == "land":   put(thud(.42), t)
     elif n == "badge":  put(pop(520, .38), t)
     placed.append((round(t, 2), n))
-put(chime((587, 880, 1175), .2, .11), B["launch"] + 4.45)          # final CTA line
-S = S / (np.abs(S).max() + 1e-9) * .7
-f = int(.01 * SR); S[:f] *= np.linspace(0, 1, f); f = int(.8 * SR); S[-f:] *= np.linspace(1, 0, f)
-mix = np.stack([S, S], 1)
+put(chime((587, 880, 1175), .2, .11), B["text"] - .1)              # final CTA line
+
+# ---- voice bus: [start, end] in the take (word timings) -> place time ----
+LINES = [(0.0, 1.6, 0.2), (2.587, 5.04, 2.05), (5.44, 10.4, 4.6), (10.667, 13.04, 9.5), (13.36, 16.0, 12.1),
+         (16.213, 19.84, 14.9), (20.0, 22.4, 19.95), (22.6, 26.4, 23.5), (26.667, 30.56, 27.9)]
+take = load(P("sounds/vo_take.mp3")).mean(1); vo = np.zeros(N)
+for a, b, t in LINES:
+    seg = take[max(0, int((a - .04) * SR)): int((b + .12) * SR)].copy(); f = int(.015 * SR)
+    seg[:f] *= np.linspace(0, 1, f); seg[-f * 3:] *= np.linspace(1, 0, f * 3)
+    save(P("out/_seg.wav"), np.stack([seg, seg], 1))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", P("out/_seg.wav"), "-af", "atempo=1.1", P("out/_seg11.wav")], check=True)
+    y = load(P("out/_seg11.wav")).mean(1); i = int(t * SR); vo[i:i + len(y)] += y[: N - i]
+save(P("out/vo_raw.wav"), np.stack([vo, vo], 1))
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", P("out/vo_raw.wav"), "-af",
+    "highpass=f=75,equalizer=f=220:t=q:w=1.2:g=-1.5,equalizer=f=3200:t=q:w=1.5:g=1.8,deesser=i=0.35,"
+    "acompressor=threshold=-22dB:ratio=2.5:attack=8:release=120:makeup=2,loudnorm=I=-16:TP=-2:LRA=6", "-ar", str(SR), P("out/vo_bus.wav")], check=True)
+V = load(P("out/vo_bus.wav"))[:N]; V = np.pad(V, ((0, N - len(V)), (0, 0)))
+lvl = np.convolve(np.abs(V).max(1), np.ones(960) / 960, "same"); act = (lvl > .015).astype(float); sm = np.zeros(N); y = 0.0
+for i in range(0, N, 64):
+    tg = act[i]; y += (tg - y) * min(1, 64 / (int(.06 * SR) if tg > y else int(.5 * SR))); sm[i:i + 64] = y
+S = S / (np.abs(S).max() + 1e-9) * .42 * (1 - .5 * sm)      # effects sit under the voice; the hit lands in a gap
+mix = V + S[:, None]
+f = int(.01 * SR); mix[:f] *= np.linspace(0, 1, f)[:, None]; f = int(.8 * SR); mix[-f:] *= np.linspace(1, 0, f)[:, None]
 save(P("out/mix_raw.wav"), mix)
 # one fixed gain for the whole mix (measured), then a gentle peak limiter: keeps the hit the loudest moment
 m = subprocess.run(["ffmpeg", "-hide_banner", "-i", P("out/mix_raw.wav"), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr

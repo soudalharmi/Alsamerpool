@@ -14,17 +14,17 @@
 // Real UI only: every screen is rendered from the al-control React components with demo data (assets/s_*.png, ui_*.png),
 // the invoice bubble uses the app's WhatsApp invoice template text, the badge is Apple's official Arabic badge.
 // Page contract: canvas #c, renderAt(t), TOTAL, ready, EVENTS, ?t=, ?scale=, ?sub= motion-blur sub-frames.
-const END = 24.0, W = 1080, H = 1920, q = new URLSearchParams(location.search.replace(/\?/g, '&').slice(1)), SCALE = parseFloat(q.get('scale') || '1');
+const END = 32.0, W = 1080, H = 1920, q = new URLSearchParams(location.search.replace(/\?/g, '&').slice(1)), SCALE = parseFloat(q.get('scale') || '1');
 // ---------------- every beat in one place (seconds) ----------------
-const B = {
-  q: 0.2, qUp: 1.85, ans: 2.05, hookOut: 3.55,                                         // shots 1-2
-  waHead: 3.75, waIn: 3.95, waMsg: 5.15, waSent: 5.75, waOut: 6.75,                    // shot 3  ① WhatsApp
-  rosIn: 6.8, rosOut: 8.6,                                                             // shot 4  ②
-  buyIn: 8.65, buyOut: 10.4,                                                           // shot 5  ③
-  invIn: 10.45, remIn: 11.05, gather: 12.3,                                            // shot 6  ④
-  hit: 13.35, step: 13.95, stepOut: 14.95,                                             // shot 7
-  phoneIn: 15.45, launch: 16.35, settle: 19.9,                                          // shot 8
-  icon: 19.55, land: 20.35, badge: 20.25, cta: 20.75,                                    // shot 9
+const B = {   // v2: re-timed to the voiceover (sounds/vo_take.mp3 at 1.1x); v1 timing kept in launch_novo.html
+  q: 0.2, qUp: 1.85, ans: 2.05, hookOut: 4.3,                                          // shots 1-2
+  waHead: 4.5, waIn: 4.7, waMsg: 6.4, waSent: 8.2, waOut: 9.25,                        // shot 3  ① WhatsApp
+  rosIn: 9.3, rosOut: 11.9,                                                            // shot 4  ②
+  buyIn: 11.95, buyOut: 14.7,                                                          // shot 5  ③
+  invIn: 14.75, remIn: 16.4, gather: 18.3,                                             // shot 6  ④
+  hit: 19.35, step: 19.95, stepOut: 21.95,                                             // shot 7
+  phoneIn: 22.45, launch: 23.4, settle: 26.9,                                          // shot 8
+  icon: 26.6, land: 27.4, badge: 27.3, cta: 27.85,                                     // shot 9
 };
 window.EVENTS = [
   ['rise', 0.0], ['text', B.q], ['text', B.ans], ['whoosh', B.hookOut], ['link', B.waHead], ['panel', B.waIn], ['pop', B.waMsg], ['sent', B.waSent],

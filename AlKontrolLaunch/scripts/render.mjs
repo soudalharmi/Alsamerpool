@@ -53,6 +53,7 @@ try {
   await send('Page.navigate', { url: `${HTTP}/${rel}?t=0&scale=${sc}` });
   for (let i = 0; i < 80; i++) { await wait(400); if (await ev('typeof window.renderAt === "function" && typeof window.ready !== "undefined"')) break; }
   await ev('Promise.resolve(window.ready).then(() => true)');
+  if (await ev('!!window.GL_FAIL')) { console.error('FAILED: WebGL did not start'); done(2); }
   if (mode === 'events') { const evs = await ev('JSON.stringify(window.EVENTS || [])'); writeFileSync(out, evs); console.log(`${JSON.parse(evs).length} events -> ${out}`); done(0); }
   if (mode === 'stills') {
     mkdirSync(out, { recursive: true });
