@@ -4,7 +4,7 @@ v5: soft digital blips count up with each figure (pitch climbing) (v6: bed remov
 python3 scripts/mix_numbers.py -> out/mix.wav"""
 import os, json, subprocess, numpy as np
 from scipy.signal import butter, sosfilt
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; TOTAL = 23.0; N = int(TOTAL * SR)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; TOTAL = 20.0; N = int(TOTAL * SR)
 P = lambda *a: os.path.join(ROOT, *a)
 def load(p, af="anull"):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", p, "-af", af, "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout

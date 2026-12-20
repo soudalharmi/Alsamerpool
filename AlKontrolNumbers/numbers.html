@@ -9,10 +9,10 @@
   canvas{height:100vh;aspect-ratio:9/16;display:block}
 </style></head><body><canvas id="c"></canvas>
 <script>
-// AL CONTROL — the numbers. 23 s, 9:16. Pure 2D canvas with a small 3D point projection (no WebGL), brand colours only:
+// AL CONTROL — the numbers. 20 s, 9:16. Pure 2D canvas with a small 3D point projection (no WebGL), brand colours only:
 // teal #0f766e and gold #f6c453 from the logo. Beads are the logo's gold bead; the end is the original logo SVG, its beads sliding down the string.
 // Page contract: canvas #c, renderAt(t), TOTAL, ready, EVENTS, ?t=, ?scale=, ?sub= motion-blur sub-frames.
-const END = 23.0, W = 1080, H = 1920, q = new URLSearchParams(location.search.replace(/\?/g, '&').slice(1)), SCALE = parseFloat(q.get('scale') || '1');
+const END = 20.0, W = 1080, H = 1920, q = new URLSearchParams(location.search.replace(/\?/g, '&').slice(1)), SCALE = parseFloat(q.get('scale') || '1');
 // ---------------- every beat in one place (seconds) ----------------
 const B = {
   fall: 0.35, land: 1.2,                                    // shot 1: one gold bead out of the dark
@@ -21,15 +21,15 @@ const B = {
   bars: 6.9, n3in: 7.3, n3: [7.6, 9.1], lab3: 7.45, out3: 9.7,       // shot 4: 160+ ألف ريال مبيعات (beads become bar tops)
   cards: 9.6, n4in: 10.0, n4: [10.2, 11.7], lab4: 10.15, out4: 12.3, // shot 5: 400+ فاتورة وسند (bars fold into document cards)
   bub: 12.2, n5in: 12.55, n5: [12.8, 14.3], lab5: 12.7,              // shot 6: 130+ رسالة واتساب آلية (cards turn into message bubbles)
-  grid: 15.0, gridIn: 15.3, slogan: 15.95,                            // shot 7: all five numbers + «الكنترول، حسابات مزادك بين إيديك»
-  gather: 19.05, logo: 19.55, beads: 19.6, beadGap: 0.13, beadRun: 0.6, thanks: 20.75,   // the grid holds ~3 s so it can be read   // shot 8: the logo, «شكراً على ثقتكم»
+  grid: 15.0, gridIn: 15.3,                                            // shot 7: all five numbers; the logo forms above them, «شكراً على ثقتكم» below, and it ends there
+  gather: 999, logo: 16.0, beads: 16.5, beadGap: 0.13, beadRun: 0.6, thanks: 17.75,   // shot 8: the logo, «شكراً على ثقتكم»
 };
 const NB = 7, beadStart = j => B.beads + (NB - 1 - j) * B.beadGap, beadLand = j => beadStart(j) + B.beadRun;
 const NUMS = [{ v: 30, n: B.n1 }, { v: 300, n: B.n2 }, { v: 160, n: B.n3 }, { v: 400, n: B.n4 }, { v: 130, n: B.n5 }];
 const CARD_T = k => B.n4[0] - 0.15 + k * 0.17, BUB_T = b => b < 9 ? B.bub + 0.05 + b * 0.07 : 12.95 + (b - 9) * 0.23, NBUB = 18;
 window.EVENTS = [['impact', 0.15], ['bead', B.land], ['glide', B.ring],
   ...NUMS.map(o => ({ name: 'count', t: o.n[0], t1: o.n[1], n: o.v })), ...NUMS.map(o => ['hit', o.n[1]]),
-  ['glide', B.helix], ['glide', B.bars], ['glide', B.cards], ['glide', B.bub], ['glide', B.grid], ['text', B.slogan], ['glide', B.gather],
+  ['glide', B.helix], ['glide', B.bars], ['glide', B.cards], ['glide', B.bub], ['glide', B.grid],
   ...Array.from({ length: 9 }, (_, k) => ['card', CARD_T(k) + 0.45]), ...Array.from({ length: NBUB }, (_, b) => ['pop', BUB_T(b) + 0.1]).filter(e => e[1] > 12.9 && e[1] < 15.0),
   ...Array.from({ length: NB }, (_, j) => ['lbead', beadLand(NB - 1 - j)]), ['final', beadLand(0) + 0.05], ['text', B.thanks]]
   .map(e => Array.isArray(e) ? { name: e[0], t: e[1] } : e).sort((a, b) => a.t - b.t);
@@ -184,7 +184,7 @@ const NY = 905, NS = 250, LY = 1062, LS = 66;
 const LABELS = [[['دار', 0], ['مزاد', 0]], [['مسباح', 0], ['مسجل', 0]], [['ريال', 0], ['مبيعات', 0]], [['فاتورة', 0], ['وسند', 0]], [['رسالة', 0], ['واتساب', 0], ['آلية', 0]]];
 const NIN = [B.ring + 0.35, B.n2in, B.n3in, B.n4in, B.n5in], NOUT = [B.out1, B.out2, B.out3, B.out4, null], LIN = [B.lab1, B.lab2, B.lab3, B.lab4, B.lab5];
 // the grid (shot 7): two columns right-to-left, the last one centred
-const GRID = [[760, 640], [320, 640], [760, 905], [320, 905], [540, 1170]], GS = 118, GL = 42;
+const GRID = [[760, 700], [320, 700], [760, 965], [320, 965], [540, 1230]], GS = 118, GL = 42;
 function numbersLayer(g, t) {
   for (let k = 0; k < 5; k++) {
     const kin = outCubic(prog(t, NIN[k], NIN[k] + 0.6)), kout = NOUT[k] ? inCubic(prog(t, NOUT[k], NOUT[k] + 0.4)) : 0;
@@ -209,14 +209,13 @@ function numbersLayer(g, t) {
     bigNumber(g, tt, k, { x, y: y + rise, size: s, alpha: a, blur: bl, rise: 0, kilo: k === 2 });
     words(g, t, LABELS[k], x, ly + rise, ls, 0, 0, { fixed: true, alpha: a, blur: bl });
   }
-  words(g, t, [['الكنترول،', 0], ['حسابات', 0], ['مزادك', 0], ['بين', 1], ['إيديك', 1]], 540, 1395, 60, B.slogan, B.gather);
 }
 
 // ---------------- shot 8: the original logo; its beads fly in from the figures and slide down the string ----------------
 const BEADS = [[368, -60.9], [346.5, -43.2], [323.2, -27.7], [306.5, -4.7], [291.2, 18.8], [275.2, 42.1], [257, 64.3]];
 const BTOP = [368 + (368 - 346.5) * 1.6, -60.9 + (-60.9 + 43.2) * 1.6];
-const SRC = [[760, 590], [320, 590], [760, 855], [320, 855], [540, 1120], [300, 1380], [780, 1380]];
-const logoGeo = t => { const lw = 560 + 40 * prog(t, B.logo, END), lh = lw * 642 / 686, cx = 540, cy = 790; return { lw, lh, cx, cy, x0: cx - lw / 2, y0: cy - lh / 2, s: lw / 686 }; };
+const SRC = [[760, 650], [320, 650], [760, 915], [320, 915], [540, 1180], [440, 1180], [640, 1180]];
+const logoGeo = t => { const lw = 400 + 24 * prog(t, B.logo, END), lh = lw * 642 / 686, cx = 540, cy = 340; return { lw, lh, cx, cy, x0: cx - lw / 2, y0: cy - lh / 2, s: lw / 686 }; };
 const svgToScreen = (G, p) => [G.x0 + (p[0] + 22) * G.s, G.y0 + (p[1] + 399) * G.s];
 function beadAt(j, t) {
   const st = beadStart(j), k = prog(t, st, beadLand(j));
@@ -239,7 +238,7 @@ function logoLayer(g, t) {
   for (let j = 0; j < NB; j++) { const b = beadAt(j, t); if (!b) continue; L.globalAlpha = b.a; L.drawImage(IM['bead' + j], G.x0 + b.dx * G.s, G.y0 + b.dy * G.s, G.lw, G.lh); }
   const pulse = Math.exp(-Math.pow((t - beadLand(0) - 0.2) / 0.5, 2));
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (la < 1) g.filter = `blur(${(1 - la) * 10 * SCALE}px)`; g.shadowColor = `rgba(246,196,83,${0.4 + 0.35 * pulse})`; g.shadowBlur = (50 + 40 * pulse) * SCALE; g.drawImage(LG, 0, 0); g.restore();
-  words(g, t, [['شكراً', 0], ['على', 0], ['ثقتكم', 1]], 540, G.cy + G.lh / 2 + 120, 84, B.thanks, 0);
+  words(g, t, [['شكراً', 0], ['على', 0], ['ثقتكم', 1]], 540, 1430, 78, B.thanks, 0);
 }
 
 // ---------------- background: deep teal-black, one soft glow behind the figure; gold dust drifting up ----------------
