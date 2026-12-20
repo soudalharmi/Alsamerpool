@@ -1,8 +1,9 @@
 """Sound for «أرقام الكنترول» v2 (23 s). Effects only, no music, no voice.
 Real sound effects generated with ElevenLabs (sounds/el_boom.mp3, sounds/el_counter.mp3), placed on window.EVENTS (out/events.json).
-v3: the counter sound is removed; the boom lands each figure and the logo, the rest is silence.
+v4: a soft rising tone climbs with each figure (no counter clicks); the boom lands each figure and the logo, the rest is silence.
 python3 scripts/mix_numbers.py -> out/mix.wav"""
 import os, json, subprocess, numpy as np
+from scipy.signal import butter, sosfilt
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; TOTAL = 23.0; N = int(TOTAL * SR)
 P = lambda *a: os.path.join(ROOT, *a)
 def load(p, af="anull"):
@@ -22,7 +23,13 @@ EV = json.load(open(P("out/events.json")))
 for e in EV:
     n, t = e["name"], e["t"]
     if n == "impact": put(fade(BOOM, b=1.2), t, -6)
-    # v3: no sound while the figures count (the user found the counter sound annoying); silence until the hit
+    elif n == "count":   # v4: a smooth warm rising tone that climbs with the figure (no clicks, no noise) and lands in the hit
+        d = e["t1"] - t; u = np.arange(int(d * SR)) / SR; k = 1 - (1 - u / d) ** 4          # same easing as the counter on screen
+        f = 98 * 2 ** (1.0 * k); ph = 2 * np.pi * np.cumsum(f) / SR
+        x = np.sin(ph) + .45 * np.sin(2 * ph) + .2 * np.sin(1.5 * ph) + .08 * np.sin(3 * ph)
+        x = sosfilt(butter(2, 1400 / (SR / 2), "low", output="sos"), x)
+        env = np.minimum(1, u / .25) * (.35 + .65 * k) * np.minimum(1, (d - u) / .04); x = x * env / np.abs(x).max()
+        put(x, t, -7)
     elif n == "hit": put(fade(BOOM_HI, b=1.0), t, -3)
     elif n == "final": put(fade(BOOM, b=1.6), t, 0)
 S = S / (np.abs(S).max() + 1e-9) * .8
