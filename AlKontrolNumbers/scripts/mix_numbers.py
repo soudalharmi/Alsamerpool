@@ -1,6 +1,6 @@
 """Sound for «أرقام الكنترول» v2 (23 s). Effects only, no music, no voice.
 Real sound effects generated with ElevenLabs (sounds/el_boom.mp3, sounds/el_counter.mp3), placed on window.EVENTS (out/events.json).
-v4: a soft rising tone climbs with each figure (no counter clicks); the boom lands each figure and the logo, the rest is silence.
+v5: soft digital blips count up with each figure (pitch climbing) over a quiet rising bed; the boom lands each figure and the logo, the rest is silence.
 python3 scripts/mix_numbers.py -> out/mix.wav"""
 import os, json, subprocess, numpy as np
 from scipy.signal import butter, sosfilt
@@ -23,13 +23,19 @@ EV = json.load(open(P("out/events.json")))
 for e in EV:
     n, t = e["name"], e["t"]
     if n == "impact": put(fade(BOOM, b=1.2), t, -6)
-    elif n == "count":   # v4: a smooth warm rising tone that climbs with the figure (no clicks, no noise) and lands in the hit
-        d = e["t1"] - t; u = np.arange(int(d * SR)) / SR; k = 1 - (1 - u / d) ** 4          # same easing as the counter on screen
-        f = 98 * 2 ** (1.0 * k); ph = 2 * np.pi * np.cumsum(f) / SR
-        x = np.sin(ph) + .45 * np.sin(2 * ph) + .2 * np.sin(1.5 * ph) + .08 * np.sin(3 * ph)
-        x = sosfilt(butter(2, 1400 / (SR / 2), "low", output="sos"), x)
-        env = np.minimum(1, u / .25) * (.35 + .65 * k) * np.minimum(1, (d - u) / .04); x = x * env / np.abs(x).max()
-        put(x, t, -7)
+    elif n == "count":   # v5: the classic "score counting up" sound: soft round digital blips, one per change of the figure
+        # (never closer than 55 ms), pitch climbing with the figure, over a very quiet rising bed; lands in the hit
+        d, v = e["t1"] - t, e["n"]; last, prev = -1, -9
+        for s_ in np.arange(t, e["t1"] - .03, 1 / 400):
+            k = 1 - (1 - (s_ - t) / d) ** 4; val = round(v * k)
+            if val != last and s_ - prev >= .055:
+                f = 620 * 2 ** (1.1 * (s_ - t) / d); u = np.arange(int(.07 * SR)) / SR
+                bl = (np.sin(2 * np.pi * f * u) + .3 * np.sin(4 * np.pi * f * u)) * np.minimum(1, u / .003) * np.exp(-u * 70)
+                put(sosfilt(butter(2, 2600 / (SR / 2), "low", output="sos"), bl), s_, -20 + 4 * (s_ - t) / d); prev = s_
+            last = val
+        u = np.arange(int(d * SR)) / SR; k = 1 - (1 - u / d) ** 4; ph = 2 * np.pi * np.cumsum(110 * 2 ** k) / SR
+        bed = sosfilt(butter(2, 900 / (SR / 2), "low", output="sos"), np.sin(ph) + .4 * np.sin(2 * ph)) * np.minimum(1, u / .3) * (.3 + .7 * k)
+        put(bed / np.abs(bed).max(), t, -19)
     elif n == "hit": put(fade(BOOM_HI, b=1.0), t, -3)
     elif n == "final": put(fade(BOOM, b=1.6), t, 0)
 S = S / (np.abs(S).max() + 1e-9) * .8
