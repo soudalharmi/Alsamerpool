@@ -1,6 +1,6 @@
 """Sound for «أرقام الكنترول» v2 (23 s). Effects only, no music, no voice.
 Real sound effects generated with ElevenLabs (sounds/el_boom.mp3, sounds/el_counter.mp3), placed on window.EVENTS (out/events.json).
-The counter rolls under each figure (fitted to its count), the boom lands each figure and the logo; the rest is silence.
+v3: the counter sound is removed; the boom lands each figure and the logo, the rest is silence.
 python3 scripts/mix_numbers.py -> out/mix.wav"""
 import os, json, subprocess, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 48000; TOTAL = 23.0; N = int(TOTAL * SR)
@@ -22,9 +22,7 @@ EV = json.load(open(P("out/events.json")))
 for e in EV:
     n, t = e["name"], e["t"]
     if n == "impact": put(fade(BOOM, b=1.2), t, -6)
-    elif n == "count":   # fit the rolling counter to this count, ending right on the hit
-        d = e["t1"] - t; tempo = len(CNT0) / SR / d
-        c = load(P("sounds/el_counter.mp3"), f"atempo={min(2, max(.5, tempo)):.4f}"); c /= np.abs(c).max(); put(fade(c[: int(d * SR)], b=.12), t, -4)
+    # v3: no sound while the figures count (the user found the counter sound annoying); silence until the hit
     elif n == "hit": put(fade(BOOM_HI, b=1.0), t, -3)
     elif n == "final": put(fade(BOOM, b=1.6), t, 0)
 S = S / (np.abs(S).max() + 1e-9) * .8
