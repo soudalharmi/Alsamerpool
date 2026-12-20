@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الكنترول · أرقام الكنترول</title>
+<style>
+  @font-face { font-family: Plex; src: url("assets/ibm-plex-sans-arabic-arabic-400-normal.woff2"); font-weight: 400; }
+  @font-face { font-family: Plex; src: url("assets/ibm-plex-sans-arabic-arabic-700-normal.woff2"); font-weight: 700; }
+  @font-face { font-family: Plex; src: url("assets/ibm-plex-sans-arabic-latin-400-normal.woff2"); font-weight: 400; unicode-range: U+0000-024F, U+2000-206F; }
+  @font-face { font-family: Plex; src: url("assets/ibm-plex-sans-arabic-latin-700-normal.woff2"); font-weight: 700; unicode-range: U+0000-024F, U+2000-206F; }
+  html,body{margin:0;background:#000;height:100%} body{display:flex;align-items:center;justify-content:center}
+  canvas{height:100vh;aspect-ratio:9/16;display:block}
+</style></head><body><canvas id="c"></canvas>
+<script>
+// AL CONTROL — the numbers. 21 s, 9:16. Pure 2D canvas with a small 3D point projection (no WebGL), brand colours only:
+// teal #0f766e and gold #f6c453 from the logo. Beads are the logo's gold bead; the end is the original logo SVG, its beads sliding down the string.
+// Page contract: canvas #c, renderAt(t), TOTAL, ready, EVENTS, ?t=, ?scale=, ?sub= motion-blur sub-frames.
+const END = 21.0, W = 1080, H = 1920, q = new URLSearchParams(location.search.replace(/\?/g, '&').slice(1)), SCALE = parseFloat(q.get('scale') || '1');
+// ---------------- every beat in one place (seconds) ----------------
+const B = {
+  fall: 0.35, land: 1.2,                                    // shot 1: one gold bead out of the dark
+  ring: 1.5, n1: [1.9, 3.3], lab1: 2.05, out1: 4.2,         // shot 2: 30+ دار مزاد (the bead opens into a ring of 30)
+  helix: 4.15, n2in: 4.55, n2: [4.85, 6.4], lab2: 4.7, out2: 6.95,   // shot 3: 300+ مسباح مسجل (the ring unrolls into a coil of beads)
+  bars: 6.9, n3in: 7.3, n3: [7.6, 9.1], lab3: 7.45, out3: 9.7,       // shot 4: 160+ ألف ريال مبيعات (beads become bar tops)
+  cards: 9.6, n4in: 10.0, n4: [10.2, 11.7], lab4: 10.15, out4: 12.3, // shot 5: 400+ فاتورة وسند (bars fold into document cards)
+  bub: 12.2, n5in: 12.55, n5: [12.8, 14.3], lab5: 12.7,              // shot 6: 130+ رسالة واتساب آلية (cards turn into message bubbles)
+  grid: 15.0, gridIn: 15.3, slogan: 15.95,                            // shot 7: all five numbers + «الكنترول، حسابات مزادك بين إيديك»
+  gather: 17.05, logo: 17.55, beads: 17.6, beadGap: 0.13, beadRun: 0.6, thanks: 18.75,   // shot 8: the logo, «شكراً على ثقتكم»
+};
+const NB = 7, beadStart = j => B.beads + (NB - 1 - j) * B.beadGap, beadLand = j => beadStart(j) + B.beadRun;
+const NUMS = [{ v: 30, n: B.n1 }, { v: 300, n: B.n2 }, { v: 160, n: B.n3 }, { v: 400, n: B.n4 }, { v: 130, n: B.n5 }];
+const CARD_T = k => B.n4[0] - 0.15 + k * 0.17, BUB_T = b => b < 9 ? B.bub + 0.05 + b * 0.07 : 12.95 + (b - 9) * 0.23, NBUB = 18;
+window.EVENTS = [['impact', 0.15], ['bead', B.land], ['glide', B.ring],
+  ...NUMS.map(o => ({ name: 'count', t: o.n[0], t1: o.n[1], n: o.v })), ...NUMS.map(o => ['hit', o.n[1]]),
+  ['glide', B.helix], ['glide', B.bars], ['glide', B.cards], ['glide', B.bub], ['glide', B.grid], ['text', B.slogan], ['glide', B.gather],
+  ...Array.from({ length: 9 }, (_, k) => ['card', CARD_T(k) + 0.45]), ...Array.from({ length: NBUB }, (_, b) => ['pop', BUB_T(b) + 0.1]).filter(e => e[1] > 12.9 && e[1] < 15.0),
+  ...Array.from({ length: NB }, (_, j) => ['lbead', beadLand(NB - 1 - j)]), ['final', beadLand(0) + 0.05], ['text', B.thanks]]
+  .map(e => Array.isArray(e) ? { name: e[0], t: e[1] } : e).sort((a, b) => a.t - b.t);
+
+const cv = document.getElementById('c'); cv.width = W * SCALE; cv.height = H * SCALE; const MAIN = cv.getContext('2d');
+const mk = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c; };
+const TMP = mk(), ACC = mk(), LG = mk();
+const clamp01 = v => Math.max(0, Math.min(1, v)), lerp = (a, b, k) => a + (b - a) * k, prog = (t, a, b) => clamp01((t - a) / (b - a));
+const outExpo = k => (k = clamp01(k)) >= 1 ? 1 : 1 - Math.pow(2, -10 * k), inOutCubic = k => { k = clamp01(k); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+const outCubic = k => 1 - Math.pow(1 - clamp01(k), 3), inCubic = k => Math.pow(clamp01(k), 3), sine = k => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(k));
+const outQuart = k => 1 - Math.pow(1 - clamp01(k), 4);
+const FONT = (w, s) => `${w} ${s}px Plex, sans-serif`;
+const GOLD = '#f6c453', TEAL = '#0f766e';
+const rnd = (i, n) => { const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+const IM = {};
+const load = (k, src) => new Promise(r => { const i = new Image(); i.onload = () => { IM[k] = i; r(); }; i.onerror = () => r(); i.src = src; });
+
+// ---------------- 3D: one camera, a slow push for the whole film ----------------
+const CX = 540, CY = 820, F = 1500;
+const camZ = t => lerp(1500, 1380, sine(t / END));
+function proj(p, t) { const s = F / (camZ(t) - p[2]); return { x: CX + p[0] * s, y: CY + p[1] * s, s, z: p[2] }; }
+const rotX = (p, a) => [p[0], p[1] * Math.cos(a) - p[2] * Math.sin(a), p[1] * Math.sin(a) + p[2] * Math.cos(a)];
+const rotY = (p, a) => [p[0] * Math.cos(a) + p[2] * Math.sin(a), p[1], -p[0] * Math.sin(a) + p[2] * Math.cos(a)];
+const rotZ = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]];
+const L3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+
+// ---------------- a gold bead (the logo's bead): lit from the top left, depth of field by distance from focus ----------------
+function bead(g, x, y, r, a, blur) {
+  if (r < 0.4 || a <= 0.003) return; const R = r * (1 + blur * 0.9);
+  g.save(); g.globalAlpha = a * (1 - blur * 0.55);
+  const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, R);
+  gr.addColorStop(0, '#fff7dc'); gr.addColorStop(0.22, '#ffdc80'); gr.addColorStop(0.6, '#d9a032'); gr.addColorStop(0.9, '#7a520c'); gr.addColorStop(1, 'rgba(90,58,6,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.22; const h = g.createRadialGradient(x, y, 0, x, y, R * 2.6);
+  h.addColorStop(0, 'rgba(246,196,83,.9)'); h.addColorStop(1, 'rgba(246,196,83,0)'); g.fillStyle = h; g.fillRect(x - R * 2.6, y - R * 2.6, R * 5.2, R * 5.2);
+  g.restore();
+}
+function drawBeads(g, list, t) { for (const b of list) { const p = proj(b.p, t); bead(g, p.x, p.y, b.r * p.s, b.a, clamp01(Math.abs(b.p[2] - (b.focus ?? 0)) / 900)); } }
+
+// ---------------- shots 1-3: the bead, the ring of 30, the coil of 300 ----------------
+const N1 = 30, N2 = 300;
+const ringR = t => 420 * outExpo(prog(t, B.ring, B.ring + 0.9));
+function ringPos(i, t) { const c = cnt(t, 0), vis = i === 0 ? 1 : clamp01(c * N1 - i + 1), a = i / N1 * Math.PI * 2 + Math.PI / 2 + 0.32 * (t - B.ring), R = ringR(t) * (1 + 0.35 * (1 - outCubic(vis)));
+  let p = [R * Math.cos(a), R * Math.sin(a), 0]; p = rotX(p, 1.25); p = rotZ(p, -0.12); return { p: [p[0], p[1] - 10, p[2]], vis }; }
+function helixPos(i, t) { const u = i / (N2 - 1), a = u * Math.PI * 2 * 7.5 + 0.55 * (t - B.helix), R = 140;
+  let p = [lerp(860, -860, u), R * Math.cos(a), R * Math.sin(a)]; p = rotY(p, 0.45); p = rotX(p, 0.12); return [p[0], p[1] + 420, p[2] - 120]; }
+const HPICK = j => Math.round(15 + j * (N2 - 31) / 7);    // the 8 coil beads that become the bars' tops
+// cnt(t, k): 0..1 progress of number k's counter (eased: fast, then slows into the final value)
+const cnt = (t, k) => outQuart(prog(t, NUMS[k].n[0], NUMS[k].n[1]));
+function beadsEarly(t) {
+  const L = [];
+  if (t < B.ring) {   // shot 1: falls from above, lands with a soft settle
+    const k = prog(t, B.fall, B.land), y = k < 1 ? lerp(-1250, 0, k * k) : 0, s = 1 + 0.05 * Math.sin(Math.max(0, t - B.land) * 18) * Math.exp(-Math.max(0, t - B.land) * 6);
+    L.push({ p: [0, y - 10, 0], r: 36 * s, a: prog(t, B.fall, B.fall + 0.25) }); return L;
+  }
+  const mH = inOutCubic(prog(t, B.helix, B.helix + 0.75)), c2 = cnt(t, 1) * N2, mB = inOutCubic(prog(t, B.bars, B.bars + 0.7));
+  if (t < B.helix + 0.75) for (let i = 0; i < N1; i++) { const r = ringPos(i, t);   // ring beads, then the first 30 coil beads
+    const p = mH > 0 ? L3(r.p, helixPos(i, t), mH) : r.p; L.push({ p, r: lerp(i === 0 ? lerp(36, 16, prog(t, B.ring, B.ring + 0.9)) : 16, 13, mH) * outCubic(r.vis), a: r.vis }); }
+  if (t >= B.helix + 0.75 && t < B.bars + 0.7) for (let i = 0; i < N2; i++) {
+    const vis = i < N1 ? 1 : clamp01(c2 - i + 1); if (vis <= 0) continue; let p = helixPos(i, t), r = 13 * outCubic(vis), a = vis;
+    if (mB > 0) { const j = Array.from({ length: 8 }, (_, j) => HPICK(j)).indexOf(i);
+      if (j >= 0) { p = L3(p, barTop(j, t), mB); r = lerp(13, 21, mB); } else { a *= 1 - prog(t, B.bars, B.bars + 0.45); p = [p[0], p[1] + 260 * inCubic(prog(t, B.bars, B.bars + 0.6)), p[2] - 300 * mB]; } }
+    L.push({ p, r, a }); }
+  return L;
+}
+
+// ---------------- shot 4: bars (teal glass boxes, a gold bead on top) ----------------
+const HJ = [80, 120, 150, 190, 225, 270, 315, 360], BAR_Y = 600, BAR_W = 76;
+const barX = j => (j - 3.5) * 120, barRot = t => -0.42 + 0.06 * prog(t, B.bars, B.out3 + 0.6);
+const barH = (j, t) => HJ[j] * outCubic(prog(t, B.n3[0] + j * 0.09, B.n3[0] + 1.2 + j * 0.09)) * (1 - inCubic(prog(t, B.cards, B.cards + 0.5)));
+const barP = (p, t) => { let r = rotY(p, barRot(t)); r = rotX(r, -0.12); return [r[0], r[1], r[2] - 120]; };
+const barTop = (j, t) => barP([barX(j), BAR_Y - Math.max(barH(j, t), 0) - 22, 0], t);
+function quad(g, pts, fill, stroke, lw) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } }
+function bars(g, t) {
+  const a = prog(t, B.bars + 0.2, B.bars + 0.7) * (1 - prog(t, B.cards + 0.2, B.cards + 0.55)); if (a <= 0) return [];
+  const tops = [];
+  for (let j = 0; j < 8; j++) { const h = Math.max(barH(j, t), 2), x = barX(j), w = BAR_W / 2, d = BAR_W / 2, y0 = BAR_Y, y1 = BAR_Y - h;
+    const P = (px, py, pz) => proj(barP([px, py, pz], t), t);
+    const fr = [P(x - w, y1, d), P(x + w, y1, d), P(x + w, y0, d), P(x - w, y0, d)], sd = [P(x + w, y1, d), P(x + w, y1, -d), P(x + w, y0, -d), P(x + w, y0, d)], tp = [P(x - w, y1, -d), P(x + w, y1, -d), P(x + w, y1, d), P(x - w, y1, d)];
+    g.save(); g.globalAlpha = a;
+    let gr = g.createLinearGradient(0, fr[0].y, 0, fr[3].y); gr.addColorStop(0, 'rgba(45,212,191,.85)'); gr.addColorStop(0.5, 'rgba(15,118,110,.7)'); gr.addColorStop(1, 'rgba(15,118,110,.08)');
+    quad(g, sd, 'rgba(8,70,64,.75)'); quad(g, fr, gr, 'rgba(94,234,212,.35)', 1.5); quad(g, tp, 'rgba(246,196,83,.85)');
+    g.restore(); tops.push({ p: barTop(j, t), r: 21, a: t < B.bars + 0.7 ? 0 : a }); }
+  return tops;
+}
+
+// ---------------- shot 5: document cards (symbolic glass sheets, no invented UI) ----------------
+const CW = 250, CH = 320;
+function cardPose(k, t) { const u = outExpo(prog(t, CARD_T(k), CARD_T(k) + 0.6)), end = { x: (k - 4) * 34, y: 560 - k * 5, z: k * 8, rz: (k - 4) * 0.075 }, st = { x: (k - 4) * 160, y: -700, z: -500, rz: (k - 4) * 0.5 };
+  return { x: lerp(st.x, end.x, u), y: lerp(st.y, end.y, u), z: lerp(st.z, end.z, u), rz: lerp(st.rz, end.rz, u), rx: lerp(-0.2, -0.85, u), a: prog(t, CARD_T(k), CARD_T(k) + 0.25) }; }
+function cardCorners(k, t) { const c = cardPose(k, t), sp = 0.05 * (t - B.cards);
+  return [[-CW / 2, -CH / 2], [CW / 2, -CH / 2], [CW / 2, CH / 2], [-CW / 2, CH / 2]].map(([x, y]) => { let p = rotZ([x, y, 0], c.rz); p = rotX(p, c.rx); p = rotY(p, -0.18 + sp); return proj([p[0] + c.x, p[1] + c.y, p[2] + c.z], t); }); }
+const bil = (q, u, v) => ({ x: lerp(lerp(q[0].x, q[1].x, u), lerp(q[3].x, q[2].x, u), v), y: lerp(lerp(q[0].y, q[1].y, u), lerp(q[3].y, q[2].y, u), v) });
+function cards(g, t) {
+  const fade = 1 - prog(t, B.bub, B.bub + 0.4); if (t < B.cards || fade <= 0) return;
+  for (let k = 0; k < 9; k++) { const c = cardPose(k, t); if (c.a <= 0) continue; const qd = cardCorners(k, t);
+    g.save(); g.globalAlpha = c.a * fade;
+    const gr = g.createLinearGradient(qd[0].x, qd[0].y, qd[2].x, qd[2].y); gr.addColorStop(0, 'rgba(255,255,255,.2)'); gr.addColorStop(1, 'rgba(255,255,255,.05)');
+    quad(g, qd, 'rgba(4,30,27,.82)'); quad(g, qd, gr, 'rgba(246,196,83,.6)', 2);
+    const ln = (u0, u1, v, col, w) => { const a = bil(qd, u0, v), b = bil(qd, u1, v); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); };
+    ln(0.14, 0.55, 0.16, 'rgba(246,196,83,.9)', 5); [0.34, 0.46, 0.58].forEach((v, i) => ln(0.14, [0.86, 0.72, 0.8][i], v, 'rgba(255,255,255,.35)', 3));
+    ln(0.55, 0.86, 0.8, 'rgba(94,234,212,.8)', 5); g.restore(); }
+}
+
+// ---------------- shot 6: message bubbles rising (teal, a gold double tick; no third-party logo) ----------------
+function bubbles(g, t) {
+  if (t < B.bub) return; const fadeAll = 1 - prog(t, B.grid, B.grid + 0.5); if (fadeAll <= 0) return;
+  for (let b = 0; b < NBUB; b++) { const t0 = BUB_T(b); if (t < t0) continue; const age = t - t0, right = b % 2 === 0;
+    const w = 300 + 90 * rnd(b, 3), h = 80, x1 = 540 + (right ? 1 : -1) * (150 - 30 * rnd(b, 5)), y1 = 1470 - age * 150;
+    let x = x1, y = y1, ww = w, hh = h, rad = 30;
+    if (b < 9) { const qd = cardCorners(b, B.bub), cx = (qd[0].x + qd[2].x) / 2, cy = (qd[0].y + qd[2].y) / 2, m = outCubic(prog(age, 0, 0.5));
+      x = lerp(cx, x1, m); y = lerp(cy, 1440 - Math.max(0, age - 0.5) * 150, m); ww = lerp(200, w, m); hh = lerp(150, h, m); rad = lerp(8, 30, m); }
+    const a = (b < 9 ? 1 : prog(age, 0, 0.3)) * (1 - prog(y, 1150, 1080)) * fadeAll; if (a <= 0) continue;
+    g.save(); g.globalAlpha = a; g.beginPath(); g.roundRect(x - ww / 2, y - hh / 2, ww, hh, rad);
+    const gr = g.createLinearGradient(0, y - hh / 2, 0, y + hh / 2); gr.addColorStop(0, right ? '#16a394' : '#0c3f3a'); gr.addColorStop(1, right ? TEAL : '#082a27'); g.fillStyle = gr; g.fill();
+    g.strokeStyle = right ? 'rgba(94,234,212,.55)' : 'rgba(246,196,83,.45)'; g.lineWidth = 1.5; g.stroke();
+    g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x + ww / 2 - 26, y - 12); g.lineTo(x + ww / 2 - 26 - ww * 0.62, y - 12); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(x + ww / 2 - 26, y + 12); g.lineTo(x + ww / 2 - 26 - ww * 0.36, y + 12); g.stroke();
+    if (right) { g.font = FONT(700, 22); g.fillStyle = GOLD; g.textAlign = 'left'; g.direction = 'ltr'; g.fillText('✓✓', x - ww / 2 + 20, y + 20); }
+    g.restore(); }
+}
+
+// ---------------- numbers: gold, counting up; the plus stays put at the right ----------------
+function goldFill(g, y, size) { const gr = g.createLinearGradient(0, y - size * 0.75, 0, y + size * 0.05); gr.addColorStop(0, '#fff1c4'); gr.addColorStop(0.35, GOLD); gr.addColorStop(1, '#c58517'); return gr; }
+function bigNumber(g, t, k, opt) {   // opt: {x, y, size, alpha, blur, rise, kilo}
+  const o = NUMS[k], c = cnt(t, k), val = Math.round(o.v * c), str = val + '+', fin = o.v + '+';
+  g.save(); g.direction = 'ltr'; g.textBaseline = 'alphabetic'; g.font = FONT(700, opt.size);
+  const wf = g.measureText(fin).width, kw = opt.kilo ? (g.font = FONT(700, opt.size * 0.42), g.measureText('ألف').width + opt.size * 0.14) : 0; g.font = FONT(700, opt.size);
+  const right = opt.x + (wf + kw) / 2, y = opt.y + opt.rise;
+  g.globalAlpha = opt.alpha; if (opt.blur > 0.05) g.filter = `blur(${opt.blur * SCALE}px)`;
+  const pulse = Math.exp(-Math.pow((t - o.n[1] - 0.15) / 0.35, 2));
+  g.shadowColor = `rgba(246,196,83,${0.35 + 0.4 * pulse})`; g.shadowBlur = (40 + 50 * pulse) * SCALE * opt.size / 240;
+  g.fillStyle = goldFill(g, y, opt.size); g.textAlign = 'right'; g.fillText(str, right, y);
+  if (opt.kilo) { g.font = FONT(700, opt.size * 0.42); g.direction = 'rtl'; g.textAlign = 'left'; g.fillText('ألف', opt.x - (wf + kw) / 2, y - opt.size * 0.04); }
+  g.restore();
+}
+// label text: word by word, from blur to sharp with a small rise (out: blur up and away)
+function words(g, t, line, cx, y, size, t0, t1, cfg = {}) {
+  g.save(); g.direction = 'rtl'; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.font = FONT(700, size);
+  const sp = size * 0.28, ws = line.map(([w]) => g.measureText(w).width), tot = ws.reduce((a, b) => a + b, 0) + sp * (line.length - 1);
+  let x = cx + tot / 2; line.forEach(([w, acc], i) => { const ti = t0 + i * 0.1, k = cfg.fixed ? 1 : outCubic(prog(t, ti, ti + 0.6)), o = t1 ? inCubic(prog(t, t1 + i * 0.03, t1 + 0.32 + i * 0.03)) : 0;
+    const a = k * (1 - o) * (cfg.alpha ?? 1), bl = (1 - k) * 12 + o * 10 + (cfg.blur || 0);
+    if (a > 0.003) { g.save(); g.globalAlpha = a; if (bl > 0.05) g.filter = `blur(${bl * SCALE}px)`;
+      const yy = y + 26 * (1 - k) - 24 * o, grad = g.createLinearGradient(0, yy - size * 0.8, 0, yy + size * 0.15);
+      const base = acc ? GOLD : '#ffffff', low = acc ? '#d99a1e' : '#c9d6d3'; grad.addColorStop(0, base); grad.addColorStop(0.55, base); grad.addColorStop(1, low); g.fillStyle = grad;
+      g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 24 * SCALE; g.fillText(w, x, yy); g.restore(); }
+    x -= ws[i] + sp; });
+  g.restore();
+}
+const NY = 905, NS = 250, LY = 1062, LS = 66;
+const LABELS = [[['دار', 0], ['مزاد', 0]], [['مسباح', 0], ['مسجل', 0]], [['ريال', 0], ['مبيعات', 0]], [['فاتورة', 0], ['وسند', 0]], [['رسالة', 0], ['واتساب', 0], ['آلية', 0]]];
+const NIN = [B.ring + 0.35, B.n2in, B.n3in, B.n4in, B.n5in], NOUT = [B.out1, B.out2, B.out3, B.out4, null], LIN = [B.lab1, B.lab2, B.lab3, B.lab4, B.lab5];
+// the grid (shot 7): two columns right-to-left, the last one centred
+const GRID = [[760, 640], [320, 640], [760, 905], [320, 905], [540, 1170]], GS = 118, GL = 42;
+function numbersLayer(g, t) {
+  for (let k = 0; k < 5; k++) {
+    const kin = outCubic(prog(t, NIN[k], NIN[k] + 0.6)), kout = NOUT[k] ? inCubic(prog(t, NOUT[k], NOUT[k] + 0.4)) : 0;
+    if (k === 4 && t >= B.grid) break;
+    if (kin <= 0 || kout >= 1) continue;
+    bigNumber(g, t, k, { x: 540, y: NY, size: NS, alpha: kin * (1 - kout), blur: (1 - kin) * 16 + kout * 14, rise: 34 * (1 - kin) - 40 * kout, kilo: k === 2 });
+    words(g, t, LABELS[k], 540, LY, LS, LIN[k], NOUT[k]);
+  }
+  if (t < B.grid) return;
+  // shot 7: 130+ moves into its place in the grid, the other four come up into theirs, then the line
+  const go = 1 - inCubic(prog(t, B.gather, B.gather + 0.5)), gblur = (1 - go) * 14, m = inOutCubic(prog(t, B.grid, B.grid + 0.8));
+  for (let k = 0; k < 5; k++) {
+    const [gx, gy] = GRID[k]; let x = gx, y = gy, s = GS, ls = GL, a = go, bl = gblur, rise = 0, ly;
+    if (k === 4) { x = lerp(540, gx, m); y = lerp(NY, gy, m); s = lerp(NS, GS, m); ls = lerp(LS, GL, m); ly = lerp(LY, gy + 66, m); }
+    else { const kin = outCubic(prog(t, B.gridIn + k * 0.12, B.gridIn + 0.6 + k * 0.12)); a *= kin; bl += (1 - kin) * 14; rise = 30 * (1 - kin); ly = gy + 66; }
+    if (a <= 0.003) continue;
+    // a faint glass plate behind each figure
+    g.save(); g.globalAlpha = a * (k === 4 ? m : 1) * 0.9; const pw = k === 4 ? 470 : 400, ph = 205; g.beginPath(); g.roundRect(gx - pw / 2, gy - 132 + rise, pw, ph, 28);
+    const pg = g.createLinearGradient(0, gy - 132, 0, gy + 73); pg.addColorStop(0, 'rgba(255,255,255,.07)'); pg.addColorStop(1, 'rgba(15,118,110,.10)'); g.fillStyle = pg; g.fill();
+    g.strokeStyle = 'rgba(246,196,83,.22)'; g.lineWidth = 1.5; g.stroke(); g.restore();
+    const tt = Math.max(t, NUMS[k].n[1] + 1);   // counters are complete in the grid
+    bigNumber(g, tt, k, { x, y: y + rise, size: s, alpha: a, blur: bl, rise: 0, kilo: k === 2 });
+    words(g, t, LABELS[k], x, ly + rise, ls, 0, 0, { fixed: true, alpha: a, blur: bl });
+  }
+  words(g, t, [['الكنترول،', 0], ['حسابات', 0], ['مزادك', 0], ['بين', 1], ['إيديك', 1]], 540, 1395, 60, B.slogan, B.gather);
+}
+
+// ---------------- shot 8: the original logo; its beads fly in from the figures and slide down the string ----------------
+const BEADS = [[368, -60.9], [346.5, -43.2], [323.2, -27.7], [306.5, -4.7], [291.2, 18.8], [275.2, 42.1], [257, 64.3]];
+const BTOP = [368 + (368 - 346.5) * 1.6, -60.9 + (-60.9 + 43.2) * 1.6];
+const SRC = [[760, 590], [320, 590], [760, 855], [320, 855], [540, 1120], [300, 1380], [780, 1380]];
+const logoGeo = t => { const lw = 560 + 40 * prog(t, B.logo, END), lh = lw * 642 / 686, cx = 540, cy = 790; return { lw, lh, cx, cy, x0: cx - lw / 2, y0: cy - lh / 2, s: lw / 686 }; };
+const svgToScreen = (G, p) => [G.x0 + (p[0] + 22) * G.s, G.y0 + (p[1] + 399) * G.s];
+function beadAt(j, t) {
+  const st = beadStart(j), k = prog(t, st, beadLand(j));
+  if (t < st) {   // flying in from figure j towards the top of the string
+    const f = prog(t, st - 0.55, st); if (f <= 0) return null; const G = logoGeo(t), top = svgToScreen(G, BTOP), home = svgToScreen(G, BEADS[j]), e = inOutCubic(f);
+    const x = lerp(SRC[j][0], top[0], e), y = lerp(SRC[j][1], top[1], e) - 120 * Math.sin(Math.PI * e);
+    return { dx: (x - home[0]) / G.s, dy: (y - home[1]) / G.s, a: clamp01(f * 3) };
+  }
+  const e = k < 1 ? 1 - Math.pow(1 - k, 2.6) * (1 + 1.6 * k) : 1;
+  const pts = [BTOP, ...BEADS.slice(0, j + 1)], seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); tot += l; }
+  let d = clamp01(e) * tot, i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+  const a = pts[i], b = pts[i + 1], f = clamp01(d / seg[i]);
+  return { dx: lerp(a[0], b[0], f) - BEADS[j][0], dy: lerp(a[1], b[1], f) - BEADS[j][1], a: 1 };
+}
+function logoLayer(g, t) {
+  const la = outCubic(prog(t, B.logo, B.logo + 0.7)); if (t < B.beads - 0.6) return; const G = logoGeo(t);
+  const L = LG.getContext('2d'); L.setTransform(SCALE, 0, 0, SCALE, 0, 0); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.clearRect(0, 0, W, H);
+  L.globalAlpha = la; L.drawImage(IM.base, G.x0, G.y0, G.lw, G.lh); L.drawImage(IM.tassel, G.x0, G.y0, G.lw, G.lh);
+  for (let j = 0; j < NB; j++) { const b = beadAt(j, t); if (!b) continue; L.globalAlpha = b.a; L.drawImage(IM['bead' + j], G.x0 + b.dx * G.s, G.y0 + b.dy * G.s, G.lw, G.lh); }
+  const pulse = Math.exp(-Math.pow((t - beadLand(0) - 0.2) / 0.5, 2));
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (la < 1) g.filter = `blur(${(1 - la) * 10 * SCALE}px)`; g.shadowColor = `rgba(246,196,83,${0.4 + 0.35 * pulse})`; g.shadowBlur = (50 + 40 * pulse) * SCALE; g.drawImage(LG, 0, 0); g.restore();
+  words(g, t, [['شكراً', 0], ['على', 0], ['ثقتكم', 1]], 540, G.cy + G.lh / 2 + 120, 84, B.thanks, 0);
+}
+
+// ---------------- background: deep teal-black, one soft glow behind the figure; gold dust drifting up ----------------
+const HITS = NUMS.map(o => o.n[1]);
+function background(g, t) {
+  g.fillStyle = '#010605'; g.fillRect(0, 0, W, H);
+  const k = outCubic(prog(t, 0.05, 1.6)), pulse = HITS.reduce((s, h) => s + Math.exp(-Math.pow((t - h - 0.2) / 0.45, 2)), 0) + Math.exp(-Math.pow((t - beadLand(0) - 0.2) / 0.5, 2));
+  const r = g.createRadialGradient(540, 800, 0, 540, 820, 1150); r.addColorStop(0, `rgba(15,118,110,${0.42 * k + 0.14 * pulse})`); r.addColorStop(0.45, `rgba(6,52,47,${0.32 * k})`); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H);
+  // a slow light sweeping across the top, one direction
+  const sx = lerp(-300, 1380, t / END), sg = g.createRadialGradient(sx, 260, 0, sx, 260, 700); sg.addColorStop(0, `rgba(246,196,83,${0.07 * k})`); sg.addColorStop(1, 'rgba(246,196,83,0)'); g.fillStyle = sg; g.fillRect(0, 0, W, H);
+  // floor glow
+  g.save(); g.translate(0, 1480); g.scale(1, 0.22); const f = g.createRadialGradient(540, 0, 0, 540, 0, 620); f.addColorStop(0, `rgba(94,234,212,${0.12 * k})`); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, -3000, W, 6000); g.restore();
+}
+const DUST = Array.from({ length: 90 }, (_, i) => ({ x: rnd(i, 1) * W, y: rnd(i, 2) * H, d: 0.25 + 0.75 * rnd(i, 3), ph: rnd(i, 4) * 6.28 }));
+function dust(g, t) {
+  const on = prog(t, 0.3, 1.8); g.save(); g.globalCompositeOperation = 'lighter';
+  for (const p of DUST) { const y = ((p.y - t * 42 * p.d) % H + H) % H, x = p.x + 16 * Math.sin(t * 0.6 + p.ph), a = on * 0.5 * (0.3 + 0.7 * p.d) * (0.6 + 0.4 * Math.sin(t * 2 + p.ph));
+    const rad = 1.2 + 3.4 * p.d * p.d, gl = g.createRadialGradient(x, y, 0, x, y, rad * 4); gl.addColorStop(0, `rgba(255,226,150,${a})`); gl.addColorStop(0.3, `rgba(246,196,83,${a * 0.5})`); gl.addColorStop(1, 'rgba(246,196,83,0)');
+    g.fillStyle = gl; g.fillRect(x - rad * 4, y - rad * 4, rad * 8, rad * 8); }
+  g.restore();
+}
+// a thin gold lens streak through the figure when a counter lands
+function hitFx(g, t) {
+  for (const h of HITS) { const f = prog(t, h - 0.03, h + 0.9); if (f <= 0 || f >= 1) continue; const a = f < 0.1 ? f / 0.1 : Math.pow(1 - (f - 0.1) / 0.9, 2);
+    g.save(); g.globalCompositeOperation = 'lighter'; const y = NY - NS * 0.36;
+    const s = g.createLinearGradient(0, 0, W, 0); s.addColorStop(0, 'rgba(246,196,83,0)'); s.addColorStop(0.5, `rgba(255,244,214,${0.45 * a})`); s.addColorStop(1, 'rgba(246,196,83,0)');
+    g.fillStyle = s; g.fillRect(0, y - 2 - 4 * a, W, 4 + 8 * a); g.restore(); }
+}
+// the thin gold line of the ring in shot 2
+function ringLine(g, t) {
+  const a = prog(t, B.ring, B.ring + 0.6) * (1 - prog(t, B.helix, B.helix + 0.4)) * 0.5; if (a <= 0) return; g.save(); g.globalAlpha = a; g.strokeStyle = GOLD; g.lineWidth = 1.5; g.beginPath();
+  for (let i = 0; i <= 96; i++) { const an = i / 96 * Math.PI * 2; let p = [ringR(t) * Math.cos(an), ringR(t) * Math.sin(an), 0]; p = rotX(p, 1.25); p = rotZ(p, -0.12); const s = proj([p[0], p[1] - 10, p[2]], t); i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); }
+  g.stroke(); g.restore();
+}
+
+// ---------------- frame ----------------
+function frame(g, t) {
+  background(g, t); dust(g, t);
+  const B3 = [...beadsEarly(t)], tops = bars(g, t); B3.push(...tops);
+  const back = B3.filter(b => b.p[2] < 40).sort((a, b) => a.p[2] - b.p[2]), front = B3.filter(b => b.p[2] >= 40).sort((a, b) => a.p[2] - b.p[2]);
+  ringLine(g, t); drawBeads(g, back, t); cards(g, t); bubbles(g, t);
+  hitFx(g, t); numbersLayer(g, t);
+  g.save(); g.globalAlpha = 0.85; drawBeads(g, front, t); g.restore();
+  logoLayer(g, t);
+  const v = g.createRadialGradient(540, 880, 620, 540, 880, 1350); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.62)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+}
+const SUB = parseInt(q.get('sub') || '1'), SHUTTER = 0.5 / 25;
+function render(t) {
+  if (SUB <= 1) { const g = MAIN; g.setTransform(SCALE, 0, 0, SCALE, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.globalCompositeOperation = 'source-over'; frame(g, t); return; }
+  const A = ACC.getContext('2d'); A.setTransform(1, 0, 0, 1, 0, 0); A.globalAlpha = 1; A.clearRect(0, 0, ACC.width, ACC.height);
+  for (let i = 0; i < SUB; i++) { const ts = Math.max(0, Math.min(END, t + (i / (SUB - 1) - 0.5) * SHUTTER)), g = TMP.getContext('2d');
+    g.setTransform(SCALE, 0, 0, SCALE, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.globalCompositeOperation = 'source-over'; frame(g, ts); A.globalAlpha = 1 / (i + 1); A.drawImage(TMP, 0, 0); }
+  MAIN.setTransform(1, 0, 0, 1, 0, 0); MAIN.globalAlpha = 1; MAIN.filter = 'none'; MAIN.drawImage(ACC, 0, 0);
+}
+window.TOTAL = END; window.renderAt = t => render(t);
+window.ready = Promise.all([document.fonts.load(FONT(700, 40)), document.fonts.load(FONT(700, 40) .replace('Plex', 'Plex'), '0123456789+'),
+  load('base', 'assets/logo_base.svg'), load('tassel', 'assets/logo_tassel.svg'), ...Array.from({ length: 7 }, (_, j) => load('bead' + j, `assets/bead${j}.svg`))])
+  .then(() => document.fonts.ready).then(() => { if (q.has('t')) render(parseFloat(q.get('t'))); return true; });
+</script></body></html>
