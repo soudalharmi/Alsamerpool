@@ -9,10 +9,10 @@
   canvas{height:100vh;aspect-ratio:9/16;display:block}
 </style></head><body><canvas id="c"></canvas>
 <script>
-// AL CONTROL — the numbers. 21 s, 9:16. Pure 2D canvas with a small 3D point projection (no WebGL), brand colours only:
+// AL CONTROL — the numbers. 23 s, 9:16. Pure 2D canvas with a small 3D point projection (no WebGL), brand colours only:
 // teal #0f766e and gold #f6c453 from the logo. Beads are the logo's gold bead; the end is the original logo SVG, its beads sliding down the string.
 // Page contract: canvas #c, renderAt(t), TOTAL, ready, EVENTS, ?t=, ?scale=, ?sub= motion-blur sub-frames.
-const END = 21.0, W = 1080, H = 1920, q = new URLSearchParams(location.search.replace(/\?/g, '&').slice(1)), SCALE = parseFloat(q.get('scale') || '1');
+const END = 23.0, W = 1080, H = 1920, q = new URLSearchParams(location.search.replace(/\?/g, '&').slice(1)), SCALE = parseFloat(q.get('scale') || '1');
 // ---------------- every beat in one place (seconds) ----------------
 const B = {
   fall: 0.35, land: 1.2,                                    // shot 1: one gold bead out of the dark
@@ -22,7 +22,7 @@ const B = {
   cards: 9.6, n4in: 10.0, n4: [10.2, 11.7], lab4: 10.15, out4: 12.3, // shot 5: 400+ فاتورة وسند (bars fold into document cards)
   bub: 12.2, n5in: 12.55, n5: [12.8, 14.3], lab5: 12.7,              // shot 6: 130+ رسالة واتساب آلية (cards turn into message bubbles)
   grid: 15.0, gridIn: 15.3, slogan: 15.95,                            // shot 7: all five numbers + «الكنترول، حسابات مزادك بين إيديك»
-  gather: 17.05, logo: 17.55, beads: 17.6, beadGap: 0.13, beadRun: 0.6, thanks: 18.75,   // shot 8: the logo, «شكراً على ثقتكم»
+  gather: 19.05, logo: 19.55, beads: 19.6, beadGap: 0.13, beadRun: 0.6, thanks: 20.75,   // the grid holds ~3 s so it can be read   // shot 8: the logo, «شكراً على ثقتكم»
 };
 const NB = 7, beadStart = j => B.beads + (NB - 1 - j) * B.beadGap, beadLand = j => beadStart(j) + B.beadRun;
 const NUMS = [{ v: 30, n: B.n1 }, { v: 300, n: B.n2 }, { v: 160, n: B.n3 }, { v: 400, n: B.n4 }, { v: 130, n: B.n5 }];
